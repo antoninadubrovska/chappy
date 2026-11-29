@@ -1,15 +1,21 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { TransactWriteCommand, QueryCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import {
+	TransactWriteCommand,
+	QueryCommand,
+	GetCommand,
+	UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { db, TABLE_NAME, getUserByUsername } from "../database.ts";
 import {
 	userRegistrationSchema,
 	loginCredentialsSchema,
+	userProfileUpdateSchema,
 	type TokenResponse,
 } from "../../../packages/shared/src/schema.ts";
 import jwt from "jsonwebtoken";
-import { requireAuth } from '../middleware.ts'
+import { requireAuth } from "../middleware.ts";
 
 const router = Router();
 
@@ -48,34 +54,99 @@ router.get("/", async (_req, res) => {
 	}
 });
 
+router.get("/me", requireAuth, async (_req, res) => {
+	try {
+		const result = await db.send(
+			new GetCommand({
+				TableName: TABLE_NAME,
+				Key: {
+					pk: `USER#${res.locals.userId}`,
+					sk: "PROFILE",
+				},
+			}),
+		);
 
-router.get('/me', requireAuth, async (_req, res) => {
-    try {
-        const result = await db.send(new GetCommand({
-            TableName: TABLE_NAME,
-            Key: {
-                pk: `USER#${res.locals.userId}`,
-                sk: 'PROFILE'
-            }
-        }))
+		if (!result.Item) {
+			return res.status(404).json({ message: "User not found" });
+		}
 
-        if (!result.Item) {
-            return res.status(404).json({ message: 'User not found' })
-        }
+		return res.json({
+			userId: result.Item.userId,
+			username: result.Item.username,
+			displayName: result.Item.displayName,
+		});
+	} catch (error) {
+		console.error(error);
+		return res.status(500).json({ message: "Could not retrieve user" });
+	}
+});
 
-        return res.json({
-            userId: result.Item.userId,
-            username: result.Item.username,
-            displayName: result.Item.displayName
-        })
-    } catch (error) {
-        console.error(error)
-        return res.status(500).json({ message: 'Could not retrieve user' })
-    }
-})
+// patch - update profile
 
+router.patch("/me", requireAuth, async (req, res) => {
+	const validation = userProfileUpdateSchema.safeParse(req.body);
 
+	if (!validation.success) {
+		return res.status(400).json({
+			message: "Invalid profile data",
+			errors: validation.error.issues,
+		});
+	}
 
+	const { displayName, avatarUrl, bio } = validation.data;
+	const userId = res.locals.userId;
+
+	try {
+		const updateExpression = avatarUrl
+			? "SET displayName = :displayName, avatarUrl = :avatarUrl, bio = :bio"
+			: "SET displayName = :displayName, bio = :bio REMOVE avatarUrl";
+
+		const result = await db.send(
+			new UpdateCommand({
+				TableName: TABLE_NAME,
+				Key: {
+					pk: `USER#${userId}`,
+					sk: "PROFILE",
+				},
+				UpdateExpression: updateExpression,
+				ExpressionAttributeValues: {
+					":displayName": displayName,
+					":bio": bio,
+					...(avatarUrl ? { ":avatarUrl": avatarUrl } : {}),
+				},
+				ConditionExpression:
+					"attribute_exists(pk) AND attribute_exists(sk)",
+				ReturnValues: "ALL_NEW",
+			}),
+		);
+
+		const updatedUser = result.Attributes;
+
+		return res.json({
+			userId: updatedUser?.userId,
+			username: updatedUser?.username,
+			displayName: updatedUser?.displayName,
+			avatarUrl: updatedUser?.avatarUrl,
+			bio: updatedUser?.bio,
+			createdAt: updatedUser?.createdAt,
+		});
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			error.name === "ConditionalCheckFailedException"
+		) {
+			return res.status(404).json({
+				message: "User not found",
+			});
+		}
+
+		console.error(error);
+
+		return res.status(500).json({
+			message: "Could not update profile",
+		});
+	}
+});
 
 router.post("/login", async (req, res) => {
 	// validate before accessing the credentials
