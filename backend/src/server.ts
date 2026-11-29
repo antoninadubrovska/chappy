@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { getPort } from './utils.ts'
 import { logger } from './middleware.ts'
 import channelsRouter from "./routes/channels.ts";
+import messagesRouter from "./routes/messages.ts";
 
 
 const app = express();
@@ -27,6 +28,7 @@ app.use(express.static(distPath));
 // API routes
 app.use('/api/users', usersRouter)
 app.use("/api/channels", channelsRouter);
+app.use("/api/messages", messagesRouter);
 
 // test
 app.get('/api/test-auth-route', (_req, res) => {

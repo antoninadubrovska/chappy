@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient,  GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient,  GetCommand, QueryCommand, PutCommand, } from "@aws-sdk/lib-dynamodb";
 
 
 const region = process.env.AWS_REGION;
@@ -69,19 +69,6 @@ export async function getUserById(userId: string) {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 // retrieve channel metadata
 export async function getChannelById(channelId: string) {
     const result = await db.send(new GetCommand({
@@ -93,4 +80,50 @@ export async function getChannelById(channelId: string) {
     }));
 
     return result.Item;
+}
+
+
+// retrieve direct messages for a conversation
+export async function getDirectMessages(conversationId: string) {
+    const result = await db.send(
+        new QueryCommand({
+            TableName: TABLE_NAME,
+            KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+            ExpressionAttributeValues: {
+                ":pk": `DM#${conversationId}`,
+                ":sk": "MESSAGE#",
+            },
+            ScanIndexForward: true,
+        })
+    );
+
+    return result.Items ?? [];
+}
+
+// save a direct message
+export async function saveDirectMessage(
+    message: {
+        messageId: string;
+        conversationId: string;
+        senderId: string;
+        recipientId: string;
+        content: string;
+        createdAt: string;
+    }
+) {
+    const item = {
+        ...message,
+        pk: `DM#${message.conversationId}`,
+        sk: `MESSAGE#${message.createdAt}#${message.messageId}`,
+        type: "DIRECT_MESSAGE",
+    };
+
+    await db.send(
+        new PutCommand({
+            TableName: TABLE_NAME,
+            Item: item,
+        })
+    );
+
+    return item;
 }

@@ -9,3 +9,8 @@ export function getPort(): number {
 
     return port;
 }
+
+
+export function getConversationId(userId: string, recipientId: string): string {
+    return [userId, recipientId].sort().join("#");
+}
