@@ -22,7 +22,7 @@ function MoreChannelsPage() {
 			<h1>Explore</h1>
 
 			<h2>Channels</h2>
-			
+
 			<button onClick={() => alert('Not implemented yet')}>Create a channel</button>
 
 			<h2>Users</h2>

@@ -65,7 +65,7 @@
     gap: 10px;
 }
 
-.message-form input {
+/* .message-form input {
     flex: 1;
     min-width: 0;
     padding: 12px 14px;
@@ -94,7 +94,66 @@
 .message-form button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+} */
+
+
+
+
+/* Message input */
+.message-input-area {
+    margin-top: auto;
+    padding-top: 8px;
 }
+
+.message-form {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.message-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #d5d7df;
+    border-radius: 8px;
+    outline: none;
+    font: inherit;
+    background: white;
+}
+
+.message-form input:focus {
+    border-color: #555d70;
+    box-shadow: 0 0 0 2px rgba(85, 93, 112, 0.1);
+}
+
+.message-form button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #20232b;
+    color: white;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.message-form button:hover:not(:disabled) {
+    background: #343844;
+}
+
+.message-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.message-error {
+    margin-top: 8px;
+    color: #c62828;
+    font-size: 14px;
+}
+
 
 .message-error {
     color: #c62828;
