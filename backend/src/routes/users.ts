@@ -74,6 +74,9 @@ router.get("/me", requireAuth, async (_req, res) => {
 			userId: result.Item.userId,
 			username: result.Item.username,
 			displayName: result.Item.displayName,
+			avatarUrl: result.Item.avatarUrl,
+			bio: result.Item.bio,
+			createdAt: result.Item.createdAt,
 		});
 	} catch (error) {
 		console.error(error);

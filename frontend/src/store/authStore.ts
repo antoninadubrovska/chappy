@@ -11,6 +11,7 @@ type AuthState = {
     user: AuthUser | null
     login: (credentials: LoginCredentials) => Promise<void>
     logout: () => void
+	updateUser: (user: AuthUser) => void
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -36,5 +37,6 @@ export const useAuthStore = create<AuthState>((set) => ({
             token: null,
             user: null
         })
-    }
+    },
+	updateUser: (user) => set({ user }),
 }))

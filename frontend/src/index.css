@@ -2,6 +2,7 @@
 @import './styles/AuthForm.css';
 @import './styles/Channel.css';
 @import './styles/sidebar.css';
+@import './styles/Profile.css';
 
 :root {
     font-family: Arial, sans-serif;

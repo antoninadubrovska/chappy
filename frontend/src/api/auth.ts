@@ -11,10 +11,13 @@ export type RegistrationData = {
 }
 
 export type AuthUser = {
-    userId: string
-    username: string
-    displayName: string
-}
+	userId: string;
+	username: string;
+	displayName: string;
+	avatarUrl?: string;
+	bio?: string;
+	createdAt?: string;
+  };
 
 type TokenResponse = {
     jwt: string
@@ -57,7 +60,7 @@ export async function register(data: RegistrationData): Promise<AuthUser> {
     return response.json()
 }
 
-// Get the currently authenticated user's profile using JWT 
+// Get the currently authenticated user's profile using JWT
 export async function getCurrentUser(token: string): Promise<AuthUser> {
     const response = await fetch('/api/users/me', {
         headers: {

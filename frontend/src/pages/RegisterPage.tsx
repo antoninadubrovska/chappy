@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { register } from "../api/auth";
 import AuthForm from "../components/AuthForm";
 
+
 function RegisterPage() {
 	// form values
 	const [username, setUsername] = useState("");
