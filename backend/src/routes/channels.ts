@@ -14,6 +14,7 @@ import {
 } from "../../../packages/shared/src/schema.ts";
 import { randomUUID } from "node:crypto";
 import { requireAuth, optionalAuth } from "../middleware.ts";
+import { summarizeChannelMessages } from "../services/channelSummary.ts";
 
 
 const router = Router();
@@ -317,4 +318,101 @@ router.post("/", requireAuth, async (req, res) => {
 	}
 });
 
+
+
+// POST /api/channels/:channelId/summary
+
+// POST /api/channels/:channelId/summary
+router.post("/:channelId/summary", requireAuth, async (req, res) => {
+    const channelId = req.params.channelId;
+
+    if (typeof channelId !== "string") {
+        return res.sendStatus(400);
+    }
+
+    try {
+        // 1. Check that the channel exists
+        const channel = await getChannelById(channelId);
+
+        if (!channel) {
+            return res.sendStatus(404);
+        }
+
+        // 2. Validate channel metadata
+        const channelResult = channelFromDbSchema.safeParse(channel);
+
+        if (!channelResult.success) {
+            console.error(
+                "Invalid channel metadata:",
+                channelResult.error.issues,
+            );
+            return res.sendStatus(500);
+        }
+
+        // 3. Retrieve the latest 50 messages
+        const result = await db.send(
+            new QueryCommand({
+                TableName: TABLE_NAME,
+                KeyConditionExpression:
+                    "pk = :pk AND begins_with(sk, :sk)",
+                ExpressionAttributeValues: {
+                    ":pk": `CHANNEL#${channelId}`,
+                    ":sk": "MESSAGE#",
+                },
+                ScanIndexForward: false,
+                Limit: 50,
+            }),
+        );
+
+        // 4. Validate and map messages
+        const messages: Message[] = (result.Items ?? [])
+            .map((item) => messageFromDbSchema.parse(item))
+            .reverse()
+            .map((message) => ({
+                messageId: message.messageId,
+                channelId: message.channelId,
+                userId: message.userId,
+                username: message.username,
+                content: message.content,
+                createdAt: message.createdAt,
+            }));
+
+        if (messages.length === 0) {
+            return res.status(400).json({
+                message: "There are no messages to summarize.",
+            });
+        }
+
+        // 5. Generate summary
+        const summary = await summarizeChannelMessages(messages);
+
+        // 6. Return summary
+        return res.status(200).json({
+            channelId,
+            messageCount: messages.length,
+            summary,
+        });
+	} catch (error) {
+		console.error("POST channel summary error:", error);
+
+		// Temporary AI service availability or quota issues
+		if (
+			error &&
+			typeof error === "object" &&
+			"status" in error &&
+			(error.status === 503 || error.status === 429)
+		) {
+			return res.status(503).json({
+				message: "AI summaries are temporarily unavailable. Please try again later.",
+			});
+		}
+
+		return res.status(500).json({
+			message: "Failed to generate channel summary.",
+		});
+	}
+});
+
+
 export default router;
+
