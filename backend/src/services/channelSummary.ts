@@ -30,8 +30,8 @@ export async function summarizeChannelMessages(
         .join("\n");
 
     const response = await ai.models.generateContent({
-		model: "gemini-3.8-flash",
-        //model: "gemini-3.5-flash-lite",
+		// model: "gemini-3.8-flash",
+        model: "gemini-3.5-flash-lite",
         contents: `
 You are summarizing a chat channel conversation for its participants.
 
