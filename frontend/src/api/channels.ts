@@ -21,6 +21,22 @@ export type Channel = {
     isLocked: boolean;
 };
 
+export type ChannelSummary = {
+    overview: string;
+    keyPoints: string[];
+    decisions: string[];
+    actionItems: {
+        task: string;
+        assignedTo: string | null;
+    }[];
+};
+
+export type ChannelSummaryResponse = {
+    channelId: string;
+    messageCount: number;
+    summary: ChannelSummary;
+};
+
 export async function getChannels(): Promise<Channel[]> {
     const response = await fetch('/api/channels');
 
@@ -77,6 +93,32 @@ export async function sendChannelMessage(
 
     if (!response.ok) {
         throw new ApiError('Could not send message', response.status);
+    }
+
+    return response.json();
+}
+
+export async function summarizeChannel(
+    channelId: string,
+    token: string
+): Promise<ChannelSummaryResponse> {
+    const response = await fetch(
+        `/api/channels/${channelId}/summary`,
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        }
+    );
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+
+        throw new ApiError(
+            errorData?.message || 'Could not summarize channel',
+            response.status
+        );
     }
 
     return response.json();

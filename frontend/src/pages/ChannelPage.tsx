@@ -13,6 +13,7 @@ import type { SyntheticEvent } from "react";
 import { getGuestUsername } from "../utils/guestUsername";
 import ChannelMessages from "../components/ChannelMessages";
 import MessageForm from "../components/MessageForm";
+import ChannelSummary from "../components/ChannelSummary";
 
 function ChannelPage() {
 	const { channelId } = useParams();
@@ -165,6 +166,8 @@ function ChannelPage() {
 						sendError={sendError}
 						handleSendMessage={handleSendMessage}
 					/>
+
+					<ChannelSummary channelId={channelId!} token={token} />
 				</>
 			)}
 		</main>
