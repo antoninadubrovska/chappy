@@ -53,3 +53,17 @@ export async function updateProfile(
 
 	return response.json();
 }
+
+export async function getConversations(token: string): Promise<User[]> {
+    const response = await fetch("/api/messages/conversations", {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error("Could not retrieve conversations");
+    }
+
+    return response.json();
+}

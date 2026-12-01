@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { getUsers, type User } from "../api/users";
+import { getConversations, type User } from "../api/users";
 import { useAuthStore } from "../store/authStore";
 
 type DirectMessageListProps = {
@@ -14,6 +14,7 @@ export default function DirectMessageList({
     onNavigate,
 }: DirectMessageListProps) {
     const user = useAuthStore((state) => state.user);
+	const token = useAuthStore((state) => state.token);
 
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export default function DirectMessageList({
 
 
     useEffect(() => {
-        if (!user) {
+        if (!user || !token) {
             setUsers([]);
             setError("");
             return;
@@ -31,14 +32,14 @@ export default function DirectMessageList({
         setLoading(true);
         setError("");
 
-        getUsers()
+        getConversations(token)
             .then(setUsers)
             .catch((error) => {
                 console.error(error);
-                setError("Could not load users");
+                setError("Could not load conversations");
             })
             .finally(() => setLoading(false));
-    }, [user?.userId]);
+    }, [user?.userId, token]);
 
     if (!user) {
         return <p>Log in to DM.</p>;

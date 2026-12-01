@@ -1,15 +1,20 @@
-// Only authenticated users can access DMs.
-// The recipient must be a registered user.
-
 
 
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
+import {
+    ScanCommand,
+    type ScanCommandInput,
+    type ScanCommandOutput,
+} from "@aws-sdk/lib-dynamodb";
 
 import {
     getUserByUsername,
+	getUserById,
     getDirectMessages,
     saveDirectMessage,
+	db,
+    TABLE_NAME,
 } from "../database.ts";
 
 import {
@@ -25,6 +30,79 @@ const router = Router();
 
 // All direct message routes require authentication
 router.use(requireAuth);
+
+
+
+// GET /api/messages/conversations
+// Retrieve users with whom the current user has exchanged messages
+
+router.get("/conversations", async (_req, res) => {
+    const userId = res.locals.userId;
+
+    try {
+        const conversationPartners = new Set<string>();
+
+        let lastEvaluatedKey: ScanCommandInput["ExclusiveStartKey"] =
+            undefined;
+
+        do {
+            const result: ScanCommandOutput = await db.send(
+                new ScanCommand({
+                    TableName: TABLE_NAME,
+                    FilterExpression:
+                        "#type = :type AND (senderId = :userId OR recipientId = :userId)",
+                    ExpressionAttributeNames: {
+                        "#type": "type",
+                    },
+                    ExpressionAttributeValues: {
+                        ":type": "DIRECT_MESSAGE",
+                        ":userId": userId,
+                    },
+                    ExclusiveStartKey: lastEvaluatedKey,
+                })
+            );
+
+            result.Items?.forEach((item) => {
+                const message = item as {
+                    senderId: string;
+                    recipientId: string;
+                };
+
+                const partnerId =
+                    message.senderId === userId
+                        ? message.recipientId
+                        : message.senderId;
+
+                if (partnerId) {
+                    conversationPartners.add(partnerId);
+                }
+            });
+
+            lastEvaluatedKey = result.LastEvaluatedKey;
+        } while (lastEvaluatedKey);
+
+        const users = await Promise.all(
+            [...conversationPartners].map(async (partnerId) => {
+                const partner = await getUserById(partnerId);
+
+                if (!partner) {
+                    return null;
+                }
+
+                return {
+                    userId: partner.userId,
+                    username: partner.username,
+                };
+            })
+        );
+
+        return res.status(200).json(users.filter((user) => user !== null));
+    } catch (error) {
+        console.error("GET conversations error:", error);
+        return res.sendStatus(500);
+    }
+});
+
 
 
 // GET /api/messages/:username
