@@ -80,7 +80,7 @@ function Sidebar() {
 				</section>
 
 				<section className="sidebar-section">
-					<h3>Direct messages</h3>
+					<h3>DMs</h3>
 					<DirectMessageList onNavigate={closeSidebar} />
 				</section>
 
