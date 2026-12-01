@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import AuthForm from "../components/AuthForm";
 
@@ -34,14 +34,26 @@ function LoginPage() {
 
 	return (
 		<AuthForm
-			title="Welcome to Chappy"
-			description="Log in to your account"
+			title="Welcome back"
+			description="Log in to continue your Chappy journey"
 			submitLabel="Log in"
 			loadingLabel="Logging in..."
 			error={error}
+			success={
+				location.state?.registered
+					? "Your account has been created! You can now log in."
+					: undefined
+			}
 			isLoading={isLoading}
 			onSubmit={handleSubmit}
+			footer={
+                <p>
+                    New to Chappy?{" "}
+                    <Link to="/register">Create an account</Link>
+                </p>
+            }
 		>
+			<div className="cosmic-auth__field">
 			<label htmlFor="username">Username</label>
 			<input
 				id="username"
@@ -51,6 +63,11 @@ function LoginPage() {
 				required
 			/>
 
+
+			</div>
+
+
+			<div className="cosmic-auth__field">
 			<label htmlFor="password">Password</label>
 			<input
 				id="password"
@@ -59,6 +76,8 @@ function LoginPage() {
 				onChange={(event) => setPassword(event.target.value)}
 				required
 			/>
+			</div>
+
 		</AuthForm>
 	);
 }

@@ -14,6 +14,7 @@ import { getGuestUsername } from "../utils/guestUsername";
 import ChannelMessages from "../components/ChannelMessages";
 import MessageForm from "../components/MessageForm";
 import ChannelSummary from "../components/ChannelSummary";
+// import Welcome from "../components/Welcome";
 
 function ChannelPage() {
 	const { channelId } = useParams();
@@ -140,21 +141,41 @@ function ChannelPage() {
 			</header>
 
 			{accessDenied ? (
-				<section className="access-denied">
-					<h2>🔒 Private channel</h2>
-					<p>You need to log in to view this conversation.</p>
-					<p>
-						<Link
-							to="/login"
-							state={{ from: `/channel/${channelId}` }}
-						>
-							Log in
-						</Link>
-						{" or "}
-						<Link to="/register">create an account</Link>
-						{" to continue."}
-					</p>
-				</section>
+				<section className="cosmic-card cosmic-access-denied">
+    <div
+        className="cosmic-access-denied__icon"
+        aria-hidden="true"
+    >
+        🔒
+    </div>
+
+    <p className="cosmic-eyebrow">
+        PRIVATE SPACE
+    </p>
+
+    <h2>This channel is private</h2>
+
+    <p className="cosmic-access-denied__description">
+        Sign in to access this conversation and join the community.
+    </p>
+
+    <div className="cosmic-access-denied__actions">
+        <Link
+            to="/login"
+            state={{ from: `/channel/${channelId}` }}
+            className="cosmic-button"
+        >
+            Log in
+        </Link>
+
+        <Link
+            to="/register"
+            className="cosmic-button cosmic-button--secondary"
+        >
+            Create account
+        </Link>
+    </div>
+</section>
 			) : (
 				<>
 					<ChannelMessages messages={messages} />

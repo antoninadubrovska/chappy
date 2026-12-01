@@ -1,0 +1,349 @@
+
+
+:root {
+    --cosmic-space: #20232b;
+    --cosmic-purple: #34335f;
+    --cosmic-violet: #8980e8;
+    --cosmic-blue: #c9e7fa;
+    --cosmic-pink: #f1dcef;
+
+    --cosmic-text: #292b42;
+    --cosmic-muted: #737891;
+    --cosmic-border: rgba(137, 128, 232, 0.16);
+
+    --cosmic-card: rgba(255, 255, 255, 0.82);
+    --cosmic-shadow: 0 20px 50px rgba(48, 47, 91, 0.09);
+}
+
+.cosmic-background {
+    background:
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(217, 212, 255, 0.45),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 85%,
+            rgba(201, 231, 250, 0.45),
+            transparent 45%
+        ),
+        #f5f6fa;
+}
+
+.cosmic-page {
+    position: relative;
+    min-height: 100%;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(217, 212, 255, 0.65),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 85%,
+            rgba(201, 231, 250, 0.65),
+            transparent 45%
+        ),
+        #f5f6fa;
+}
+
+.cosmic-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            circle at 75% 20%,
+            rgba(241, 220, 239, 0.5),
+            transparent 25%
+        );
+}
+
+/* Different atmosphere for different pages */
+
+.cosmic-page--profile {
+    background:
+        radial-gradient(
+            ellipse at 20% 20%,
+            rgba(217, 212, 255, 0.7),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 90% 80%,
+            rgba(201, 231, 250, 0.7),
+            transparent 45%
+        ),
+        #f5f6fa;
+}
+
+.cosmic-page--auth {
+    background:
+        radial-gradient(
+            ellipse at 10% 10%,
+            rgba(201, 231, 250, 0.7),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 90% 90%,
+            rgba(241, 220, 239, 0.7),
+            transparent 45%
+        ),
+        #f5f6fa;
+}
+
+.cosmic-page--home {
+    background:
+        radial-gradient(
+            ellipse at 80% 10%,
+            rgba(217, 212, 255, 0.7),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 10% 90%,
+            rgba(201, 231, 250, 0.7),
+            transparent 45%
+        ),
+        #f5f6fa;
+}
+
+.cosmic-page--conversation {
+    background:
+        radial-gradient(
+            ellipse at 10% 15%,
+            rgba(241, 220, 239, 0.45),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 90% 90%,
+            rgba(201, 231, 250, 0.45),
+            transparent 40%
+        ),
+        #f5f6fa;
+}
+
+
+.cosmic-card {
+    background: var(--cosmic-card);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 24px;
+    box-shadow: var(--cosmic-shadow);
+    backdrop-filter: blur(12px);
+}
+
+.cosmic-card--solid {
+    background: white;
+    border: 1px solid #e8e9f1;
+}
+
+.cosmic-eyebrow {
+    color: var(--cosmic-violet);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.cosmic-text-muted {
+    color: var(--cosmic-muted);
+}
+
+.cosmic-gradient-text {
+    background: linear-gradient(
+        135deg,
+        var(--cosmic-purple),
+        var(--cosmic-violet)
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.cosmic-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 13px 22px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+
+    background: var(--cosmic-purple);
+    color: white;
+
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.cosmic-button:hover:not(:disabled) {
+    background: #45447a;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(52, 51, 95, 0.18);
+}
+
+.cosmic-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cosmic-button--secondary {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--cosmic-purple);
+    border-color: var(--cosmic-border);
+}
+
+.cosmic-button--secondary:hover:not(:disabled) {
+    background: white;
+}
+
+.cosmic-stars {
+    position: relative;
+}
+
+.cosmic-stars::after {
+    content: "✦   ·   ✧   ·   ✦";
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--cosmic-violet);
+    opacity: 0.55;
+    letter-spacing: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.cosmic-button:focus-visible,
+.cosmic-link:focus-visible {
+    outline: 3px solid var(--cosmic-violet);
+    outline-offset: 3px;
+}
+
+
+
+.cosmic-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    /* Extend beyond the padding of .main-content */
+    margin: -32px;
+
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 32px 24px;
+}
+.cosmic-welcome__card {
+    width: 100%;
+    max-width: 580px;
+    box-sizing: border-box;
+    padding: 48px 40px;
+    text-align: center;
+    border-radius: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cosmic-welcome__stars {
+    color: var(--cosmic-violet);
+    opacity: 0.7;
+    letter-spacing: 12px;
+    font-size: 1.1rem;
+    margin-bottom: 32px;
+}
+
+.cosmic-welcome__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 84px;
+    height: 84px;
+    margin-bottom: 28px;
+
+    border-radius: 50%;
+    background: linear-gradient(
+        135deg,
+        rgba(217, 212, 255, 0.9),
+        rgba(201, 231, 250, 0.9)
+    );
+
+    color: var(--cosmic-purple);
+    font-size: 2.5rem;
+
+    box-shadow: 0 12px 30px rgba(137, 128, 232, 0.12);
+}
+
+.cosmic-welcome__eyebrow {
+    margin-bottom: 12px;
+}
+
+.cosmic-welcome__card h1 {
+    margin: 0 0 18px;
+    color: var(--cosmic-text);
+    font-size: clamp(2rem, 5vw, 2.5rem);
+    line-height: 1.2;
+}
+
+.cosmic-welcome__description {
+    max-width: 390px;
+    margin: 0 auto;
+    color: var(--cosmic-muted);
+    font-size: 1.05rem;
+    line-height: 1.8;
+}
+
+.cosmic-welcome__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 32px;
+}
+
+.cosmic-welcome__actions .cosmic-button {
+    width: 100%;
+    min-height: 52px;
+}
+
+.cosmic-welcome__footer {
+    margin: 32px 0 0;
+    color: var(--cosmic-muted);
+    font-size: 0.9rem;
+}
+
+/* Responsive adjustments */
+
+@media (max-width: 600px) {
+    .cosmic-welcome {
+        margin: -20px -16px;
+        min-height: calc(100vh - 56px);
+        padding: 20px 16px;
+    }
+
+    .cosmic-welcome__card {
+        padding: 36px 24px;
+        border-radius: 24px;
+    }
+
+    .cosmic-welcome__stars {
+        margin-bottom: 24px;
+    }
+
+    .cosmic-welcome__description {
+        font-size: 1rem;
+    }
+}

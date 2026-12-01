@@ -41,9 +41,15 @@ export default function DirectMessageList({
             .finally(() => setLoading(false));
     }, [user?.userId, token]);
 
-    if (!user) {
-        return <p>Log in to DM.</p>;
-    }
+	if (!user) {
+		return (
+			<p className="sidebar-dm-prompt">
+				<NavLink to="/login" onClick={onNavigate}>
+					Log in to start messaging
+				</NavLink>
+			</p>
+		);
+	}
 
     if (loading) {
         return <p>Loading users...</p>;

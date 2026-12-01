@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { register } from "../api/auth";
 import AuthForm from "../components/AuthForm";
-
 
 function RegisterPage() {
 	// form values
@@ -45,37 +44,51 @@ function RegisterPage() {
 			error={error}
 			isLoading={isLoading}
 			onSubmit={handleSubmit}
+			footer={
+				<p>
+					Already have an account? <Link to="/login">Log in</Link>
+				</p>
+			}
 		>
-			<label htmlFor="username">Username</label>
-			<input
-				id="username"
-				type="text"
-				value={username}
-				onChange={(event) => setUsername(event.target.value)}
-				minLength={3}
-				required
-			/>
+			<div className="cosmic-auth__field">
+				<label htmlFor="username">Username</label>
+				<input
+					id="username"
+					type="text"
+					value={username}
+					onChange={(event) => setUsername(event.target.value)}
+					minLength={3}
+					required
+				/>
+			</div>
 
-			<label htmlFor="displayName">Display name</label>
-			<input
-				id="displayName"
-				type="text"
-				value={displayName}
-				onChange={(event) => setDisplayName(event.target.value)}
-				required
-			/>
-
-			<label htmlFor="password">Password</label>
-			<input
-				id="password"
-				type="password"
-				value={password}
-				onChange={(event) => setPassword(event.target.value)}
-				minLength={8}
-				pattern="(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+"
-				title="Password must contain at least 8 characters: one letter, one number and one special character"
-				required
-			/>
+			<div className="cosmic-auth__field">
+				<label htmlFor="displayName">Display name</label>
+				<input
+					id="displayName"
+					type="text"
+					value={displayName}
+					onChange={(event) => setDisplayName(event.target.value)}
+					required
+				/>
+			</div>
+			<div className="cosmic-auth__field">
+				<label htmlFor="password">Password</label>
+				<input
+					id="password"
+					type="password"
+					value={password}
+					onChange={(event) => setPassword(event.target.value)}
+					minLength={8}
+					pattern="(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+"
+					title="Password must contain at least 8 characters: one letter, one number and one special character"
+					required
+				/>
+				<small className="cosmic-auth__hint">
+					At least 8 characters, including a letter, number and
+					special character.
+				</small>
+			</div>
 		</AuthForm>
 	);
 }

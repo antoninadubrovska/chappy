@@ -1,4 +1,4 @@
-.auth-page {
+/* .auth-page {
     min-height: 100vh;
     display: flex;
     align-items: center;
@@ -50,4 +50,166 @@
 
 .auth-form .auth-error {
     color: #c62828;
+} */
+
+
+
+/* Auth page layout */
+.cosmic-page--auth {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+}
+
+/* Auth card */
+.cosmic-auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 32px;
+    text-align: center;
+}
+
+/* Heading area */
+.cosmic-auth__eyebrow {
+    margin-bottom: 12px;
+}
+
+.cosmic-auth-card h1 {
+    margin: 0 0 12px;
+}
+
+.cosmic-auth__description {
+    margin: 0 0 28px;
+    opacity: 0.8;
+    line-height: 1.6;
+}
+
+/* Form layout */
+.cosmic-auth__form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    text-align: left;
+}
+
+.cosmic-auth__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cosmic-auth__field label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* Inputs */
+.cosmic-auth__field input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(15, 12, 35, 0.4);
+    color: inherit;
+    font: inherit;
+    outline: none;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.cosmic-auth__field input:focus {
+    border-color: rgba(190, 160, 255, 0.8);
+    background: rgba(15, 12, 35, 0.6);
+    box-shadow: 0 0 0 3px rgba(155, 110, 255, 0.15);
+}
+
+.cosmic-auth__field input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* Password guidance */
+.cosmic-auth__hint {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    opacity: 0.7;
+}
+
+/* Submit button */
+.cosmic-auth__submit {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.cosmic-auth__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Error and success feedback */
+.cosmic-auth__error,
+.cosmic-auth__success {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.cosmic-auth__error {
+    color: #ffd1d8;
+    background: rgba(180, 45, 70, 0.16);
+    border: 1px solid rgba(255, 120, 145, 0.25);
+}
+
+.cosmic-auth__success {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+
+    color: #24543b;
+    background: rgba(130, 220, 165, 0.22);
+    border: 1px solid rgba(100, 190, 135, 0.4);
+}
+
+/* Footer links */
+.cosmic-auth__footer {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    opacity: 0.85;
+}
+
+.cosmic-auth__footer p {
+    margin: 0;
+}
+
+.cosmic-auth__footer a {
+    color: #d6c3ff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cosmic-auth__footer a:hover {
+    text-decoration: underline;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .cosmic-page--auth {
+        padding: 20px 14px;
+    }
+
+    .cosmic-auth-card {
+        padding: 32px 22px;
+    }
+
+    .cosmic-auth-card h1 {
+        font-size: 1.7rem;
+    }
 }

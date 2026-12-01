@@ -6,9 +6,11 @@ type AuthFormProps = {
     submitLabel: string
     loadingLabel: string
     error: string
+	success?: string;
     isLoading: boolean
     onSubmit: SubmitEventHandler<HTMLFormElement>
     children: ReactNode
+	footer?: ReactNode;
 }
 
 function AuthForm({
@@ -17,24 +19,69 @@ function AuthForm({
     submitLabel,
     loadingLabel,
     error,
+    success,
     isLoading,
     onSubmit,
-    children
+    children,
+	footer,
 }: AuthFormProps) {
+
     return (
-        <main className="auth-page">
-            <form className="auth-form" onSubmit={onSubmit}>
+        <main className="cosmic-page cosmic-page--auth">
+            <section className="cosmic-card cosmic-auth-card">
+                <div
+                    className="cosmic-welcome__stars"
+                    aria-hidden="true"
+                >
+                    ✦　·　✧　·　✦
+                </div>
+
+                <div
+                    className="cosmic-welcome__icon"
+                    aria-hidden="true"
+                >
+                    ☾
+                </div>
+
+                <p className="cosmic-eyebrow cosmic-auth__eyebrow">
+                    YOUR CHAPPY SPACE
+                </p>
+
                 <h1>{title}</h1>
-                <p>{description}</p>
+                <p className="cosmic-auth__description">
+                    {description}
+                </p>
 
-                {children}
+                <form className="cosmic-auth__form" onSubmit={onSubmit}>
+                    {children}
 
-                {error && <p className="auth-error">{error}</p>}
+                    {success && (
+                        <p className="cosmic-auth__success" role="status">
+                            {success}
+                        </p>
+                    )}
 
-                <button type="submit" disabled={isLoading}>
-                    {isLoading ? loadingLabel : submitLabel}
-                </button>
-            </form>
+                    {error && (
+                        <p className="cosmic-auth__error" role="alert">
+                            {error}
+                        </p>
+                    )}
+
+                    <button
+                        type="submit"
+                        className="cosmic-button cosmic-auth__submit"
+                        disabled={isLoading}
+                    >
+                        {isLoading ? loadingLabel : submitLabel}
+                    </button>
+                </form>
+
+                {footer && (
+                    <div className="cosmic-auth__footer">
+                        {footer}
+                    </div>
+                )}
+            </section>
         </main>
     )
 }

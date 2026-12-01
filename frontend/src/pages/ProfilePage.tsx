@@ -2,6 +2,8 @@ import { useAuthStore } from "../store/authStore";
 import { useState } from "react";
 import { updateProfile } from "../api/users";
 import type { UserProfileUpdate } from "../api/users";
+import Welcome from "../components/Welcome";
+//import { Link } from "react-router-dom";
 
 function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
@@ -86,13 +88,7 @@ function ProfilePage() {
 	}
 
 	if (!user) {
-		return (
-			<section className="profile-page">
-				<div className="profile-card">
-					<p>Please log in to view your profile.</p>
-				</div>
-			</section>
-		);
+		return <Welcome />;
 	}
 
 	const initials = user.displayName
