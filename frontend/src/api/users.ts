@@ -35,14 +35,13 @@ export async function getUsers(): Promise<User[]> {
 
 export async function updateProfile(
 	profile: UserProfileUpdate,
-	token: string,
 ): Promise<UserProfile> {
 	const response = await fetch("/api/users/me", {
 		method: "PATCH",
 		headers: {
 			"Content-Type": "application/json",
-			Authorization: `Bearer ${token}`,
 		},
+		credentials: "include",
 		body: JSON.stringify(profile),
 	});
 
@@ -54,11 +53,9 @@ export async function updateProfile(
 	return response.json();
 }
 
-export async function getConversations(token: string): Promise<User[]> {
+export async function getConversations(): Promise<User[]> {
     const response = await fetch("/api/messages/conversations", {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
+        credentials: "include",
     });
 
     if (!response.ok) {

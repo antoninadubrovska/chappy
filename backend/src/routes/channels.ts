@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { QueryCommand, TransactWriteCommand, PutCommand, } from "@aws-sdk/lib-dynamodb";
+import {
+	QueryCommand,
+	TransactWriteCommand,
+	PutCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { db, TABLE_NAME, getUserById, getChannelById } from "../database.ts";
 import {
 	channelIndexFromDbSchema,
@@ -7,15 +11,14 @@ import {
 	channelCreationSchema,
 	// Message,
 	type Message,
-	messageFromDbSchema, guestMessageCreationSchema,
+	messageFromDbSchema,
+	guestMessageCreationSchema,
 	authenticatedMessageCreationSchema,
-	channelFromDbSchema
-
+	channelFromDbSchema,
 } from "../../../packages/shared/src/schema.ts";
 import { randomUUID } from "node:crypto";
 import { requireAuth, optionalAuth } from "../middleware.ts";
 import { summarizeChannelMessages } from "../services/channelSummary.ts";
-
 
 const router = Router();
 
@@ -43,7 +46,6 @@ router.get("/", async (_req, res) => {
 	}
 });
 
-
 // GET /api/channels/:channelId/messages
 router.get("/:channelId/messages", optionalAuth, async (req, res) => {
 	const channelId = req.params.channelId;
@@ -53,202 +55,175 @@ router.get("/:channelId/messages", optionalAuth, async (req, res) => {
 	}
 
 	try {
-
 		// Retrieve channel metadata
-        const channel = await getChannelById(channelId);
+		const channel = await getChannelById(channelId);
 
-        if (!channel) {
-            return res.sendStatus(404);
-        }
+		if (!channel) {
+			return res.sendStatus(404);
+		}
 
-        // Validate channel metadata
-        const channelResult = channelFromDbSchema.safeParse(channel);
+		// Validate channel metadata
+		const channelResult = channelFromDbSchema.safeParse(channel);
 
-        if (!channelResult.success) {
-            console.error("Invalid channel metadata:", channelResult.error.issues);
-            return res.sendStatus(500);
-        }
+		if (!channelResult.success) {
+			console.error(
+				"Invalid channel metadata:",
+				channelResult.error.issues,
+			);
+			return res.sendStatus(500);
+		}
 
-        const userId = res.locals.userId;
+		const userId = res.locals.userId;
 
-        // Guests cannot access locked channels
-        if (channelResult.data.isLocked && !userId) {
-            return res.sendStatus(403);
+		// Guests cannot access locked channels
+		if (channelResult.data.isLocked && !userId) {
+			return res.sendStatus(403);
 		}
 
 		// retrieve messages
 		const result = await db.send(
-
-
-            new QueryCommand({
-                TableName: TABLE_NAME,
-                KeyConditionExpression:
-                    "pk = :pk AND begins_with(sk, :sk)",
-                ExpressionAttributeValues: {
-                    ":pk": `CHANNEL#${channelId}`,
-                    ":sk": "MESSAGE#",
+			new QueryCommand({
+				TableName: TABLE_NAME,
+				KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+				ExpressionAttributeValues: {
+					":pk": `CHANNEL#${channelId}`,
+					":sk": "MESSAGE#",
 				},
 				// messages in ascending order
-                ScanIndexForward: true,
-            }),
-        );
+				ScanIndexForward: true,
+			}),
+		);
 
-        const messages: Message[] = (result.Items ?? []).map(item => {
-            const message = messageFromDbSchema.parse(item);
+		const messages: Message[] = (result.Items ?? []).map((item) => {
+			const message = messageFromDbSchema.parse(item);
 
-            return {
-                messageId: message.messageId,
-                channelId: message.channelId,
-                userId: message.userId,
-                username: message.username,
-                content: message.content,
-                createdAt: message.createdAt,
-            };
-        });
+			return {
+				messageId: message.messageId,
+				channelId: message.channelId,
+				userId: message.userId,
+				username: message.username,
+				content: message.content,
+				createdAt: message.createdAt,
+			};
+		});
 
-        return res.status(200).json(messages);
-    } catch (error) {
-        console.error("GET channel messages error:", error);
-        return res.sendStatus(500);
-    }
+		return res.status(200).json(messages);
+	} catch (error) {
+		console.error("GET channel messages error:", error);
+		return res.sendStatus(500);
+	}
 });
-
-
-
 
 router.post("/:channelId/messages", optionalAuth, async (req, res) => {
-    const channelId = req.params.channelId;
+	const channelId = req.params.channelId;
 
-    if (typeof channelId !== "string") {
-        return res.sendStatus(400);
+	if (typeof channelId !== "string") {
+		return res.sendStatus(400);
 	}
 
+	const userId = res.locals.userId;
 
-
-    const userId = res.locals.userId;
-
-    let username = '';
-    let messageUserId: string | null = null;
-    let content = '';
-
-
-
+	let username = "";
+	let messageUserId: string | null = null;
+	let content = "";
 
 	try {
-
 		// Retrieve channel metadata
-        const channel = await getChannelById(channelId);
+		const channel = await getChannelById(channelId);
 
-        if (!channel) {
-            return res.sendStatus(404);
-        }
+		if (!channel) {
+			return res.sendStatus(404);
+		}
 
-        // Validate channel metadata
-        const channelResult = channelFromDbSchema.safeParse(channel);
+		// Validate channel metadata
+		const channelResult = channelFromDbSchema.safeParse(channel);
 
-        if (!channelResult.success) {
-            console.error("Invalid channel metadata:", channelResult.error.issues);
-            return res.sendStatus(500);
-        }
+		if (!channelResult.success) {
+			console.error(
+				"Invalid channel metadata:",
+				channelResult.error.issues,
+			);
+			return res.sendStatus(500);
+		}
 
-        // Guests cannot send messages to locked channels
-        if (channelResult.data.isLocked && !userId) {
-            return res.sendStatus(403);
-        }
+		// Guests cannot send messages to locked channels
+		if (channelResult.data.isLocked && !userId) {
+			return res.sendStatus(403);
+		}
 
-    // Validate the request
-    if (userId) {
-        const result = authenticatedMessageCreationSchema.safeParse(req.body);
+		// Validate the request
+		if (userId) {
+			const result = authenticatedMessageCreationSchema.safeParse(
+				req.body,
+			);
 
-        if (!result.success) {
-            return res.status(400).json({
-                message: "Invalid message data",
-                errors: result.error.issues,
-            });
-        }
+			if (!result.success) {
+				return res.status(400).json({
+					message: "Invalid message data",
+					errors: result.error.issues,
+				});
+			}
 
-        content = result.data.content;
+			content = result.data.content;
+		} else {
+			const result = guestMessageCreationSchema.safeParse(req.body);
 
-    } else {
-        const result = guestMessageCreationSchema.safeParse(req.body);
+			if (!result.success) {
+				return res.status(400).json({
+					message: "Invalid message data",
+					errors: result.error.issues,
+				});
+			}
 
-        if (!result.success) {
-            return res.status(400).json({
-                message: "Invalid message data",
-                errors: result.error.issues,
-            });
-        }
+			username = result.data.username;
+			messageUserId = null;
+			content = result.data.content;
+		}
 
-        username = result.data.username;
-        messageUserId = null;
-        content = result.data.content;
-    }
+		// Look up authenticated user
+		if (userId) {
+			const user = await getUserById(userId);
 
+			if (!user) {
+				return res.sendStatus(401);
+			}
 
-        // Look up authenticated user
-        if (userId) {
-            const user = await getUserById(userId);
+			username = user.username;
+			messageUserId = userId;
+		}
 
-            if (!user) {
-                return res.sendStatus(401);
-            }
+		// Create message
+		const messageId = randomUUID();
+		const createdAt = new Date().toISOString();
 
-            username = user.username;
-            messageUserId = userId;
-        }
+		const message: Message = {
+			messageId,
+			channelId,
+			userId: messageUserId,
+			username,
+			content,
+			createdAt,
+		};
 
-        // Create message
-        const messageId = randomUUID();
-        const createdAt = new Date().toISOString();
+		// Store message in the channel's partition
+		await db.send(
+			new PutCommand({
+				TableName: TABLE_NAME,
+				Item: {
+					pk: `CHANNEL#${channelId}`,
+					sk: `MESSAGE#${createdAt}#${messageId}`,
+					type: "MESSAGE",
+					...message,
+				},
+			}),
+		);
 
-        const message: Message = {
-            messageId,
-            channelId,
-            userId: messageUserId,
-            username,
-            content,
-            createdAt,
-        };
-
-        // Store message in the channel's partition
-        await db.send(
-            new PutCommand({
-                TableName: TABLE_NAME,
-                Item: {
-                    pk: `CHANNEL#${channelId}`,
-                    sk: `MESSAGE#${createdAt}#${messageId}`,
-                    type: "MESSAGE",
-                    ...message,
-                },
-            }),
-        );
-
-        return res.status(201).json(message);
-
-    } catch (error) {
-        console.error("POST channel message error:", error);
-        return res.sendStatus(500);
-    }
+		return res.status(201).json(message);
+	} catch (error) {
+		console.error("POST channel message error:", error);
+		return res.sendStatus(500);
+	}
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // POST /api/channels
 router.post("/", requireAuth, async (req, res) => {
@@ -318,80 +293,84 @@ router.post("/", requireAuth, async (req, res) => {
 	}
 });
 
-
-
 // POST /api/channels/:channelId/summary
 
 // POST /api/channels/:channelId/summary
-router.post("/:channelId/summary", requireAuth, async (req, res) => {
-    const channelId = req.params.channelId;
+router.post("/:channelId/summary", optionalAuth, async (req, res) => {
+	const channelId = req.params.channelId;
 
-    if (typeof channelId !== "string") {
-        return res.sendStatus(400);
-    }
+	if (typeof channelId !== "string") {
+		return res.sendStatus(400);
+	}
 
-    try {
-        // 1. Check that the channel exists
-        const channel = await getChannelById(channelId);
+	try {
+		// 1. Check that the channel exists
+		const channel = await getChannelById(channelId);
 
-        if (!channel) {
-            return res.sendStatus(404);
-        }
+		if (!channel) {
+			return res.sendStatus(404);
+		}
 
-        // 2. Validate channel metadata
-        const channelResult = channelFromDbSchema.safeParse(channel);
+		// 2. Validate channel metadata
+		const channelResult = channelFromDbSchema.safeParse(channel);
 
-        if (!channelResult.success) {
-            console.error(
-                "Invalid channel metadata:",
-                channelResult.error.issues,
-            );
-            return res.sendStatus(500);
-        }
+		if (!channelResult.success) {
+			console.error(
+				"Invalid channel metadata:",
+				channelResult.error.issues,
+			);
+			return res.sendStatus(500);
+		}
 
-        // 3. Retrieve the latest 50 messages
-        const result = await db.send(
-            new QueryCommand({
-                TableName: TABLE_NAME,
-                KeyConditionExpression:
-                    "pk = :pk AND begins_with(sk, :sk)",
-                ExpressionAttributeValues: {
-                    ":pk": `CHANNEL#${channelId}`,
-                    ":sk": "MESSAGE#",
-                },
-                ScanIndexForward: false,
-                Limit: 50,
-            }),
-        );
+		// Guests cannot access summaries of locked channels
+		if (channelResult.data.isLocked && !res.locals.userId) {
+			return res.status(403).json({
+				message: "You must be logged in to access this channel.",
+			});
+		}
 
-        // 4. Validate and map messages
-        const messages: Message[] = (result.Items ?? [])
-            .map((item) => messageFromDbSchema.parse(item))
-            .reverse()
-            .map((message) => ({
-                messageId: message.messageId,
-                channelId: message.channelId,
-                userId: message.userId,
-                username: message.username,
-                content: message.content,
-                createdAt: message.createdAt,
-            }));
+		// 3. Retrieve the latest 50 messages
+		const result = await db.send(
+			new QueryCommand({
+				TableName: TABLE_NAME,
+				KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+				ExpressionAttributeValues: {
+					":pk": `CHANNEL#${channelId}`,
+					":sk": "MESSAGE#",
+				},
+				ScanIndexForward: false,
+				Limit: 50,
+			}),
+		);
 
-        if (messages.length === 0) {
-            return res.status(400).json({
-                message: "There are no messages to summarize.",
-            });
-        }
+		// 4. Validate and map messages
+		const messages: Message[] = (result.Items ?? [])
+			.map((item) => messageFromDbSchema.parse(item))
+			.reverse()
+			.map((message) => ({
+				messageId: message.messageId,
+				channelId: message.channelId,
+				userId: message.userId,
+				username: message.username,
+				content: message.content,
+				createdAt: message.createdAt,
+			}));
 
-        // 5. Generate summary
-        const summary = await summarizeChannelMessages(messages);
+		if (messages.length === 0) {
+			return res.status(400).json({
+				message: "There are no messages to summarize.",
+			});
+		}
 
-        // 6. Return summary
-        return res.status(200).json({
-            channelId,
-            messageCount: messages.length,
-            summary,
-        });
+		// 5. Generate summary
+		const summary = await summarizeChannelMessages(messages);
+
+		// 6. Return summary
+		return res.status(200).json({
+			channelId,
+			messageCount: messages.length,
+			summary,
+		});
 	} catch (error) {
 		console.error("POST channel summary error:", error);
 
@@ -403,7 +382,8 @@ router.post("/:channelId/summary", requireAuth, async (req, res) => {
 			(error.status === 503 || error.status === 429)
 		) {
 			return res.status(503).json({
-				message: "AI summaries are temporarily unavailable. Please try again later.",
+				message:
+					"AI summaries are temporarily unavailable. Please try again later.",
 			});
 		}
 
@@ -413,6 +393,4 @@ router.post("/:channelId/summary", requireAuth, async (req, res) => {
 	}
 });
 
-
 export default router;
-

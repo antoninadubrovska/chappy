@@ -1,8 +1,5 @@
 
 
-
-
-
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { useParams } from "react-router-dom";
 
@@ -15,7 +12,6 @@ import Welcome from "../components/Welcome.tsx";
 function DirectMessagePage() {
     const { username } = useParams();
 
-    const token = useAuthStore((state) => state.token);
     const user = useAuthStore((state) => state.user);
 
     const [messages, setMessages] = useState<DirectMessage[]>([]);
@@ -27,7 +23,7 @@ function DirectMessagePage() {
 
     useEffect(() => {
         async function loadMessages() {
-			if (!username || !token) {
+			if (!username || !user) {
 				setLoading(false);
 				return;
 			}
@@ -36,7 +32,7 @@ function DirectMessagePage() {
                 setLoading(true);
                 setError("");
 
-                const conversation = await getDirectMessages(username, token);
+                const conversation = await getDirectMessages(username);
                 setMessages(conversation);
             } catch (error) {
                 console.error("Could not load direct messages:", error);
@@ -47,7 +43,7 @@ function DirectMessagePage() {
         }
 
         loadMessages();
-    }, [username, token]);
+    }, [username, user?.userId]);
 
     async function handleSendMessage(
         event: SyntheticEvent<HTMLFormElement>,
@@ -56,7 +52,7 @@ function DirectMessagePage() {
 
         const content = newMessage.trim();
 
-        if (!content || !username || !token || sending) {
+        if (!content || !username || !user || sending) {
             return;
         }
 
@@ -67,7 +63,6 @@ function DirectMessagePage() {
             const sentMessage = await sendDirectMessage(
                 username,
                 { content },
-                token,
             );
 
             setMessages((previousMessages) => [
@@ -84,7 +79,7 @@ function DirectMessagePage() {
         }
     }
 
-	if (!token) {
+	if (!user) {
 		return <Welcome />;
 	}
 

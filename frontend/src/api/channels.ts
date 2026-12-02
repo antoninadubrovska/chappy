@@ -50,16 +50,11 @@ export async function getChannels(): Promise<Channel[]> {
 
 export async function getChannelMessages(
 	channelId: string,
-	token?: string
 ): Promise<Message[]> {
     const response = await fetch(
 		`/api/channels/${channelId}/messages`,
 		{
-            headers: {
-                ...(token && {
-                    Authorization: `Bearer ${token}`
-                })
-            }
+			credentials: "include",
         }
     );
 
@@ -73,20 +68,15 @@ export async function getChannelMessages(
 export async function sendChannelMessage(
     channelId: string,
 	message: GuestMessageCreation | AuthenticatedMessageCreation,
-	// token is optional
-    token?: string
 ): Promise<Message> {
     const response = await fetch(
         `/api/channels/${channelId}/messages`,
         {
 			method: 'POST',
-			// if the token exists, the Authorization header is added
             headers: {
-                'Content-Type': 'application/json',
-                ...(token && {
-                    Authorization: `Bearer ${token}`
-                })
+                "Content-Type": "application/json",
             },
+            credentials: "include",
             body: JSON.stringify(message)
         }
     );
@@ -100,15 +90,12 @@ export async function sendChannelMessage(
 
 export async function summarizeChannel(
     channelId: string,
-    token: string
 ): Promise<ChannelSummaryResponse> {
     const response = await fetch(
         `/api/channels/${channelId}/summary`,
         {
             method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
+			credentials: "include",
         }
     );
 

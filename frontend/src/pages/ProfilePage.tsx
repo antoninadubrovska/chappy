@@ -3,11 +3,9 @@ import { useState } from "react";
 import { updateProfile } from "../api/users";
 import type { UserProfileUpdate } from "../api/users";
 import Welcome from "../components/Welcome";
-//import { Link } from "react-router-dom";
 
 function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
-	const token = useAuthStore((state) => state.token);
 	const updateUser = useAuthStore((state) => state.updateUser);
 
 	const [isEditing, setIsEditing] = useState(false);
@@ -24,7 +22,7 @@ function ProfilePage() {
 	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
-		if (!token || !user) {
+		if (!user) {
 			setError("You need to be logged in to update your profile.");
 			return;
 		}
@@ -39,7 +37,7 @@ function ProfilePage() {
 		};
 
 		try {
-			const updatedUser = await updateProfile(profileData, token);
+			const updatedUser = await updateProfile(profileData);
 
 			updateUser(updatedUser);
 			setIsEditing(false);

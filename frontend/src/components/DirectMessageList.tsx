@@ -14,7 +14,6 @@ export default function DirectMessageList({
     onNavigate,
 }: DirectMessageListProps) {
     const user = useAuthStore((state) => state.user);
-	const token = useAuthStore((state) => state.token);
 
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
@@ -23,7 +22,7 @@ export default function DirectMessageList({
 
 
     useEffect(() => {
-        if (!user || !token) {
+        if (!user) {
             setUsers([]);
             setError("");
             return;
@@ -32,14 +31,14 @@ export default function DirectMessageList({
         setLoading(true);
         setError("");
 
-        getConversations(token)
+        getConversations()
             .then(setUsers)
             .catch((error) => {
                 console.error(error);
                 setError("Could not load conversations");
             })
             .finally(() => setLoading(false));
-    }, [user?.userId, token]);
+    }, [user?.userId]);
 
 	if (!user) {
 		return (

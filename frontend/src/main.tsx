@@ -1,12 +1,32 @@
 
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './router/router'
+import { useAuthStore } from "./store/authStore";
 import './index.css'
 
+function App() {
+    const initialize = useAuthStore((state) => state.initialize);
+    const isLoading = useAuthStore((state) => state.isLoading);
+
+    useEffect(() => {
+        void initialize();
+    }, [initialize]);
+
+    // Wait until the session check finishes before rendering the app.
+    if (isLoading) {
+        return <div>Loading Chappy...</div>;
+    }
+
+    return <RouterProvider router={router} />;
+}
+
+
+// TODO StrictMode: React may run the initialization effect twice in development
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <RouterProvider router={router} />
+        {/* <RouterProvider router={router} /> */}
+		<App />
     </StrictMode>,
 )

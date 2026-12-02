@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import jwt from 'jsonwebtoken'
 
 export function formatTimestamp(date: Date = new Date()): string {
@@ -24,45 +24,90 @@ export const logger: RequestHandler = (req, res, next) => {
 
 const { verify, TokenExpiredError, JsonWebTokenError } = jwt
 
-const SECRET = process.env.SECRET
+const SECRET: string = process.env.SECRET ?? (() => {
+    throw new Error("Missing JWT secret.");
+})();
 
-if (!SECRET) {
-    throw new Error('Missing JWT secret.')
-}
+export const AUTH_COOKIE_NAME = "chappy_token";
 
-export const requireAuth: RequestHandler = (req, res, next) => {
-    const auth = req.headers.authorization
+// Read the JWT from the Authorization header or cookie.
+function getToken(req: Request): string | undefined {
+    const auth = req.headers.authorization;
 
-    if (!auth || !auth.startsWith('Bearer ')) {
-        res.sendStatus(401)
-        return
-    }
-
-    const token = auth.slice(7)
-
-    try {
-        const verified = verify(token, SECRET)
-
-        if (
-            typeof verified === 'string' ||
-            !('userId' in verified) ||
-            typeof verified.userId !== 'string'
-        ) {
-            res.sendStatus(401)
-            return
+    if (auth) {
+        if (!auth.startsWith("Bearer ")) {
+            return "";
         }
 
-        res.locals.userId = verified.userId
-        next()
+        return auth.slice(7);
+    }
 
+    const cookieHeader = req.headers.cookie;
+
+    if (!cookieHeader) {
+        return undefined;
+    }
+
+    const cookie = cookieHeader
+        .split(";")
+        .map((item: string) => item.trim())
+        .find((item: string) => item.startsWith(`${AUTH_COOKIE_NAME}=`));
+
+    if (!cookie) {
+        return undefined;
+    }
+
+    return cookie.slice(AUTH_COOKIE_NAME.length + 1);
+}
+
+// Verify the JWT and return the user ID.
+function verifyUserId(token: string): string | null {
+    try {
+        const verified = verify(token, SECRET);
+
+        if (
+            typeof verified === "string" ||
+            !("userId" in verified) ||
+            typeof verified.userId !== "string"
+        ) {
+            return null;
+        }
+
+        return verified.userId;
     } catch (error: unknown) {
         if (
             error instanceof TokenExpiredError ||
             error instanceof JsonWebTokenError
         ) {
-            res.sendStatus(401)
-            return
+            return null;
         }
+
+        throw error;
+    }
+}
+
+export const requireAuth: RequestHandler = (req, res, next) => {
+    //const auth = req.headers.authorization
+
+	const token = getToken(req);
+
+    if (!token) {
+        res.sendStatus(401);
+        return;
+    }
+
+    try {
+        const userId = verifyUserId(token);
+
+        if (!userId) {
+            res.sendStatus(401);
+            return;
+        }
+
+        res.locals.userId = userId;
+        next();
+
+    } catch (error: unknown) {
 
         next(error)
     }
@@ -70,46 +115,25 @@ export const requireAuth: RequestHandler = (req, res, next) => {
 
 
 export const optionalAuth: RequestHandler = (req, res, next) => {
-    const auth = req.headers.authorization;
+	const token = getToken(req);
 
-	// allow guests
-    if (!auth) {
-        next();
-        return;
-    }
+	// allow guests when no token is supplied
+if (token === undefined) {
+	next();
+	return;
+}
 
-    if (!auth.startsWith('Bearer ')) {
-        res.sendStatus(401);
-        return;
-    }
+try {
+	const userId = verifyUserId(token);
 
-    const token = auth.slice(7);
+	if (!userId) {
+		res.sendStatus(401);
+		return;
+	}
 
-    try {
-        const verified = verify(token, SECRET);
-
-        if (
-            typeof verified === 'string' ||
-            !('userId' in verified) ||
-            typeof verified.userId !== 'string'
-        ) {
-            res.sendStatus(401);
-            return;
-        }
-
-        res.locals.userId = verified.userId;
-        next();
-
-		// reject invalid or expired tokens of existing users
-    } catch (error: unknown) {
-        if (
-            error instanceof TokenExpiredError ||
-            error instanceof JsonWebTokenError
-        ) {
-            res.sendStatus(401);
-            return;
-        }
-
-        next(error);
-    }
+	res.locals.userId = userId;
+	next();
+} catch (error: unknown) {
+	next(error);
+}
 };

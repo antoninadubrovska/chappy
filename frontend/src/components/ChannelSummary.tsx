@@ -3,22 +3,20 @@ import { summarizeChannel, type ChannelSummaryResponse } from "../api/channels";
 
 type ChannelSummaryProps = {
 	channelId: string;
-	token: string | null;
 };
 
-function ChannelSummary({ channelId, token }: ChannelSummaryProps) {
+function ChannelSummary({ channelId, }: ChannelSummaryProps) {
 	const [summary, setSummary] = useState<ChannelSummaryResponse | null>(null);
 	const [summarizing, setSummarizing] = useState(false);
 	const [summaryError, setSummaryError] = useState("");
 
 	async function handleSummarize() {
-		if (!token) return;
 
 		setSummarizing(true);
 		setSummaryError("");
 
 		try {
-			const result = await summarizeChannel(channelId, token);
+			const result = await summarizeChannel(channelId);
 			setSummary(result);
 		} catch (error) {
 			setSummaryError(
@@ -36,16 +34,10 @@ function ChannelSummary({ channelId, token }: ChannelSummaryProps) {
 			<div className="channel-summary-header">
 				<h2>AI conversation summary</h2>
 
-				{/* <button
-                    type="button"
-                    onClick={handleSummarize}
-                    disabled={!token || summarizing}
-                > */}
-
 				<button
 					type="button"
 					onClick={handleSummarize}
-					disabled={!token || summarizing}
+					disabled={summarizing}
 					className={summarizing ? "is-summarizing" : ""}
 				>
 					{summarizing
@@ -55,8 +47,6 @@ function ChannelSummary({ channelId, token }: ChannelSummaryProps) {
 							: "Summarize conversation"}
 				</button>
 			</div>
-
-			{!token && <p>Log in to generate an AI summary.</p>}
 
 			{summaryError && <p className="summary-error">{summaryError}</p>}
 

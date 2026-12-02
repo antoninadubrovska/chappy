@@ -15,11 +15,18 @@ import {
 	type TokenResponse,
 } from "../../../packages/shared/src/schema.ts";
 import jwt from "jsonwebtoken";
-import { requireAuth } from "../middleware.ts";
+import { requireAuth, AUTH_COOKIE_NAME } from "../middleware.ts";
 
 const router = Router();
 
 const SECRET = process.env.SECRET;
+
+const cookieOptions = {
+	httpOnly: true,
+	secure: process.env.NODE_ENV === "production",
+	sameSite: "lax" as const,
+	path: "/",
+};
 
 if (!SECRET) {
 	throw new Error("Missing JWT secret.");
@@ -190,7 +197,13 @@ router.post("/login", async (req, res) => {
 			expiresIn: "8h",
 		});
 
-		// store and send this token when making authenticated requests
+		// Set the authentication cookie
+		res.cookie(AUTH_COOKIE_NAME, token, {
+			...cookieOptions,
+			maxAge: 8 * 60 * 60 * 1000, // 8 hours
+		});
+
+		// Temporarily keep the JWT response for frontend compatibility
 		const response: TokenResponse = { jwt: token };
 
 		return res.status(200).json(response);
@@ -201,6 +214,15 @@ router.post("/login", async (req, res) => {
 			message: "Could not log in",
 		});
 	}
+});
+
+// POST /api/users/logout
+router.post("/logout", (_req, res) => {
+	res.clearCookie(AUTH_COOKIE_NAME, cookieOptions);
+
+	return res.status(200).json({
+		message: "Logged out successfully",
+	});
 });
 
 router.post("/register", async (req, res) => {

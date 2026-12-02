@@ -8,15 +8,11 @@ import { ApiError } from "./channels.js";
 
 export async function getDirectMessages(
     username: string,
-    token: string,
 ): Promise<DirectMessage[]> {
     const response = await fetch(
         `/api/messages/${encodeURIComponent(username)}`,
         {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-        },
+			credentials: "include", },
     );
 
     if (!response.ok) {
@@ -33,7 +29,6 @@ export async function getDirectMessages(
 export async function sendDirectMessage(
     username: string,
     message: DirectMessageCreation,
-    token: string,
 ): Promise<DirectMessage> {
     const response = await fetch(
         `/api/messages/${encodeURIComponent(username)}`,
@@ -41,8 +36,8 @@ export async function sendDirectMessage(
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
             },
+			credentials: "include",
             body: JSON.stringify(message),
         },
     );
