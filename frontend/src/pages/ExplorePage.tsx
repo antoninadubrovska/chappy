@@ -1,41 +1,250 @@
-import { useEffect, useState } from "react";
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+
 import { getUsers, type User } from "../api/users";
-
-
+import { createChannel, ApiError } from "../api/channels";
+import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
 
 function MoreChannelsPage() {
+	const user = useAuthStore((state) => state.user);
+
+	// Channel creation
+	const [showForm, setShowForm] = useState(false);
+	const [channelName, setChannelName] = useState("");
+	const [isLocked, setIsLocked] = useState(false);
+	const [isCreating, setIsCreating] = useState(false);
+	const [createError, setCreateError] = useState("");
+	const [createdChannel, setCreatedChannel] = useState<{
+		channelId: string;
+		name: string;
+	} | null>(null);
+
+	// Users list
 	const [users, setUsers] = useState<User[]>([]);
-	const [error, setError] = useState("");
+	const [showUsers, setShowUsers] = useState(false);
+	const [usersLoading, setUsersLoading] = useState(false);
+	const [usersLoaded, setUsersLoaded] = useState(false);
+	const [usersError, setUsersError] = useState("");
 
-    useEffect(() => {
-        getUsers()
-            .then(setUsers)
-            .catch(error => {
-                console.error(error)
-                setError('Could not load users')
-            })
-    }, [])
+	async function handleCreateChannel(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
 
-	// TODO factor out a component
+		setIsCreating(true);
+		setCreateError("");
+		setCreatedChannel(null);
+
+		try {
+			const channel = await createChannel({
+				name: channelName.trim(),
+				isLocked,
+			});
+
+			setCreatedChannel({
+				channelId: channel.channelId,
+				name: channel.name,
+			});
+
+			setChannelName("");
+			setIsLocked(false);
+			setShowForm(false);
+		} catch (error) {
+			console.error(error);
+
+			if (error instanceof ApiError && error.status === 401) {
+				setCreateError("You must be logged in to create a channel.");
+			} else {
+				setCreateError("Could not create channel. Please try again.");
+			}
+		} finally {
+			setIsCreating(false);
+		}
+	}
+
+	async function handleToggleUsers() {
+		if (showUsers) {
+			setShowUsers(false);
+			return;
+		}
+
+		setShowUsers(true);
+
+		if (usersLoaded) return;
+
+		setUsersLoading(true);
+		setUsersError("");
+
+		try {
+			const result = await getUsers();
+			setUsers(result);
+			setUsersLoaded(true);
+		} catch (error) {
+			console.error(error);
+			setUsersError("Could not load users.");
+		} finally {
+			setUsersLoading(false);
+		}
+	}
+
 	return (
-		<section>
-			<h1>Explore</h1>
+		<section className="explore-page cosmic-page cosmic-page--home">
+			<PageHeader
+				title="Explore"
+				description="Discover channels and people in your Chappy community."
+			/>
 
-			<h2>Channels</h2>
+			{/* Channels */}
+			<section className="explore-section cosmic-card">
+				<h2>Channels</h2>
 
-			<button onClick={() => alert('Not implemented yet')}>Create a channel</button>
+				<div className="explore-create-card">
+					{user ? (
+						<button
+							type="button"
+							className="cosmic-button"
+							onClick={() => {
+								setShowForm(true);
+								setCreateError("");
+								setCreatedChannel(null);
+							}}
+						>
+							Create a channel
+						</button>
+					) : (
+						<p>
+							<Link to="/login">Log in</Link> to create your own
+							channel.
+						</p>
+					)}
 
-			<h2>Users</h2>
+					{showForm && user && (
+						<form
+							className="explore-form"
+							onSubmit={handleCreateChannel}
+						>
+							<div className="explore-field">
+								<label htmlFor="channelName">
+									Channel name
+								</label>
 
-			{error && <p>{error}</p>}
+								<input
+									id="channelName"
+									type="text"
+									value={channelName}
+									onChange={(event) =>
+										setChannelName(event.target.value)
+									}
+									required
+									minLength={1}
+									maxLength={50}
+									placeholder="Enter channel name"
+								/>
+							</div>
 
-			{users.length === 0 && !error && <p>No users found.</p>}
+							<label className="explore-checkbox-row">
+								<input
+									type="checkbox"
+									checked={isLocked}
+									onChange={(event) =>
+										setIsLocked(event.target.checked)
+									}
+								/>
+								Private / locked channel
+							</label>
 
-			<ul>
-				{users.map((user) => (
-					<li key={user.userId}>{user.username}</li>
-				))}
-			</ul>
+							{createError && (
+								<p
+									className="explore-feedback explore-feedback--error"
+									role="alert"
+								>
+									{createError}
+								</p>
+							)}
+
+							<div className="explore-form-actions">
+								<button
+									type="submit"
+									className="cosmic-button"
+									disabled={isCreating || !channelName.trim()}
+								>
+									{isCreating ? "Creating..." : "Create"}
+								</button>
+
+								<button
+									type="button"
+									className="cosmic-button cosmic-button--secondary"
+									onClick={() => {
+										setShowForm(false);
+										setCreateError("");
+									}}
+									disabled={isCreating}
+								>
+									Cancel
+								</button>
+							</div>
+						</form>
+					)}
+
+					{createdChannel && (
+						<p
+							className="explore-feedback explore-feedback--success"
+							role="status"
+						>
+							Channel created successfully!{" "}
+							<Link to={`/channel/${createdChannel.channelId}`}>
+								Open #{createdChannel.name}
+							</Link>
+						</p>
+					)}
+				</div>
+			</section>
+
+			{/* Community members */}
+			<section className="explore-section cosmic-card">
+				<h2>Community members</h2>
+
+				<button
+					type="button"
+					className="cosmic-button cosmic-button--secondary"
+					onClick={handleToggleUsers}
+					aria-expanded={showUsers}
+				>
+					{showUsers ? "Hide users" : "Browse users"}
+				</button>
+
+				{showUsers && (
+					<div>
+						{usersLoading && (
+							<p className="cosmic-text-muted">
+								Loading users...
+							</p>
+						)}
+
+						{usersError && (
+							<p
+								className="explore-feedback explore-feedback--error"
+								role="alert"
+							>
+								{usersError}
+							</p>
+						)}
+
+						{!usersLoading && !usersError && users.length === 0 && (
+							<p className="cosmic-text-muted">No users found.</p>
+						)}
+
+						{!usersLoading && !usersError && users.length > 0 && (
+							<ul className="explore-users-list">
+								{users.map((communityUser) => (
+									<li key={communityUser.userId}>
+										{communityUser.username}
+									</li>
+								))}
+							</ul>
+						)}
+					</div>
+				)}
+			</section>
 		</section>
 	);
 }
