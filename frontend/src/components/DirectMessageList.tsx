@@ -44,7 +44,7 @@ export default function DirectMessageList({
 		return (
 			<p className="sidebar-dm-prompt">
 				<NavLink to="/login" onClick={onNavigate}>
-					Log in to start messaging
+					Log in to message
 				</NavLink>
 			</p>
 		);
@@ -63,7 +63,7 @@ export default function DirectMessageList({
     );
 
     if (recipients.length === 0) {
-        return <p>No other users yet.</p>;
+        return <p>No messages yet</p>;
     }
 
 
