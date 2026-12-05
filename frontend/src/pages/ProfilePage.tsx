@@ -98,7 +98,8 @@ function ProfilePage() {
 		.toUpperCase();
 
 	return (
-		<section className="profile-page">
+		
+					<section className="explore-page cosmic-page cosmic-page--home profile-page">
         <PageHeader
             title="Your profile"
             description="Manage your personal information and how others see you."
