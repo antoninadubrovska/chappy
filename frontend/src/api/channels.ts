@@ -19,6 +19,7 @@ export type Channel = {
     channelId: string;
     name: string;
     isLocked: boolean;
+	createdBy?: string;
 };
 
 export type ChannelSummary = {
@@ -42,6 +43,25 @@ export async function getChannels(): Promise<Channel[]> {
 
     if (!response.ok) {
         throw new ApiError('Could not retrieve channels', response.status);
+    }
+
+    return response.json();
+}
+
+export async function createChannel(
+    channel: { name: string; isLocked: boolean },
+): Promise<Channel> {
+    const response = await fetch("/api/channels", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(channel),
+    });
+
+    if (!response.ok) {
+        throw new ApiError("Could not create channel", response.status);
     }
 
     return response.json();

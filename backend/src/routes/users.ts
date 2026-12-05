@@ -12,7 +12,6 @@ import {
 	userRegistrationSchema,
 	loginCredentialsSchema,
 	userProfileUpdateSchema,
-	type TokenResponse,
 } from "../../../packages/shared/src/schema.ts";
 import jwt from "jsonwebtoken";
 import { requireAuth, AUTH_COOKIE_NAME } from "../middleware.ts";
@@ -203,10 +202,12 @@ router.post("/login", async (req, res) => {
 			maxAge: 8 * 60 * 60 * 1000, // 8 hours
 		});
 
-		// Temporarily keep the JWT response for frontend compatibility
-		const response: TokenResponse = { jwt: token };
+		// return res.status(200).json(response);
 
-		return res.status(200).json(response);
+		return res.status(200).json({
+			message: "Logged in successfully",
+		});
+
 	} catch (error) {
 		console.error(error);
 

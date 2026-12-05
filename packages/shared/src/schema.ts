@@ -1,15 +1,5 @@
 import * as z from "zod";
 
-// complete stored user, including the password hash
-// export const userSchema = z.object({
-// 	userId: z.string(),
-// 	username: z.string().min(3),
-// 	displayName: z.string().min(1),
-// 	passwordHash: z.string(),
-// 	createdAt: z.string(),
-// });
-
-// profile - define what the frontend is allowed to update
 
 export const userSchema = z.object({
 	userId: z.string(),
@@ -23,13 +13,6 @@ export const userSchema = z.object({
 	bio: z.string().max(160).optional(),
 });
 
-// Information users can update in their own profile
-
-// displayName: required, trimmed, maximum 40 characters.
-
-// avatarUrl: accepts a valid URL or an empty string, so users can remove their avatar.
-
-// bio: optional in practice—an empty string is allowed—with a 160-character limit.
 
 export const userProfileUpdateSchema = z.object({
 	displayName: z.string().trim().min(1).max(40),
@@ -73,10 +56,6 @@ export const loginCredentialsSchema = z.object({
 
 export type LoginCredentials = z.infer<typeof loginCredentialsSchema>;
 
-// response returned after successful login
-export type TokenResponse = {
-	jwt: string;
-};
 
 // info stored inside JWT
 export type JwtPayload = {
@@ -121,6 +100,7 @@ export const channelIndexFromDbSchema = z.object({
 	channelId: z.string(),
 	name: z.string(),
 	isLocked: z.boolean(),
+	createdBy: z.string().optional(),
 });
 
 export type ChannelIndexFromDb = z.infer<typeof channelIndexFromDbSchema>;
@@ -134,6 +114,7 @@ export const messageSchema = z.object({
 	username: z.string().trim().min(1),
 	content: z.string().trim().min(1).max(2000),
 	createdAt: z.string(),
+
 });
 
 export type Message = z.infer<typeof messageSchema>;
