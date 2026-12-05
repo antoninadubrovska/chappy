@@ -3,7 +3,9 @@ import {
 	QueryCommand,
 	TransactWriteCommand,
 	PutCommand,
+	BatchWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
+import type { WriteRequest } from "@aws-sdk/client-dynamodb";
 import { db, TABLE_NAME, getUserById, getChannelById } from "../database.ts";
 import {
 	channelIndexFromDbSchema,
@@ -272,6 +274,7 @@ router.post("/", requireAuth, async (req, res) => {
 								channelId,
 								name,
 								isLocked,
+								createdBy: res.locals.userId,
 							},
 							ConditionExpression: "attribute_not_exists(pk)",
 						},
@@ -293,7 +296,158 @@ router.post("/", requireAuth, async (req, res) => {
 	}
 });
 
-// POST /api/channels/:channelId/summary
+
+// DELETE /api/channels/:channelId
+router.delete("/:channelId", requireAuth, async (req, res) => {
+    const channelId = req.params.channelId;
+    const userId = res.locals.userId;
+
+    if (typeof channelId !== "string") {
+        return res.sendStatus(400);
+    }
+
+    try {
+        // 1. Retrieve channel metadata
+        const channel = await getChannelById(channelId);
+
+        if (!channel) {
+            return res.sendStatus(404);
+        }
+
+        // 2. Legacy channels have no recorded creator.
+        // They cannot be deleted.
+        if (
+            typeof channel.createdBy !== "string" ||
+            channel.createdBy.length === 0
+        ) {
+            return res.status(403).json({
+                message: "This channel cannot be deleted.",
+            });
+        }
+
+        // 3. Check ownership
+        if (channel.createdBy !== userId) {
+            return res.status(403).json({
+                message: "You can only delete channels you created.",
+            });
+        }
+
+        // 4. Retrieve all messages, including paginated results
+        let lastEvaluatedKey: Record<string, unknown> | undefined;
+        const messageKeys: { pk: string; sk: string }[] = [];
+
+        do {
+            const result = await db.send(
+                new QueryCommand({
+                    TableName: TABLE_NAME,
+                    KeyConditionExpression:
+                        "pk = :pk AND begins_with(sk, :sk)",
+                    ExpressionAttributeValues: {
+                        ":pk": `CHANNEL#${channelId}`,
+                        ":sk": "MESSAGE#",
+                    },
+                    ExclusiveStartKey: lastEvaluatedKey,
+                }),
+            );
+
+            for (const item of result.Items ?? []) {
+                messageKeys.push({
+                    pk: item.pk as string,
+                    sk: item.sk as string,
+                });
+            }
+
+            lastEvaluatedKey = result.LastEvaluatedKey;
+        } while (lastEvaluatedKey);
+
+		// 5. Delete messages in batches of maximum 25
+		for (let i = 0; i < messageKeys.length; i += 25) {
+			const batch = messageKeys.slice(i, i + 25);
+
+			let pending = batch.map((key) => ({
+				DeleteRequest: {
+					Key: key,
+				},
+			}));
+
+			let attempts = 0;
+
+			while (pending.length > 0 && attempts < 5) {
+				const result = await db.send(
+					new BatchWriteCommand({
+						RequestItems: {
+							[TABLE_NAME]: pending,
+						},
+					}),
+				);
+
+				pending = (
+					result.UnprocessedItems?.[TABLE_NAME] ?? []
+				) as typeof pending;
+
+				if (pending.length > 0) {
+					attempts++;
+
+					await new Promise((resolve) =>
+						setTimeout(resolve, 100 * 2 ** attempts),
+					);
+				}
+			}
+
+			if (pending.length > 0) {
+				throw new Error(
+					"Could not delete all channel messages.",
+				);
+			}
+		}
+
+        // 6. Delete channel metadata and channel index atomically
+        await db.send(
+            new TransactWriteCommand({
+                TransactItems: [
+                    {
+                        Delete: {
+                            TableName: TABLE_NAME,
+                            Key: {
+                                pk: `CHANNEL#${channelId}`,
+                                sk: "META",
+                            },
+                            ConditionExpression:
+                                "createdBy = :createdBy",
+                            ExpressionAttributeValues: {
+                                ":createdBy": userId,
+                            },
+                        },
+                    },
+                    {
+                        Delete: {
+                            TableName: TABLE_NAME,
+                            Key: {
+                                pk: "CHANNELS",
+                                sk: `CHANNEL#${channelId}`,
+                            },
+                            ConditionExpression:
+                                "createdBy = :createdBy",
+                            ExpressionAttributeValues: {
+                                ":createdBy": userId,
+                            },
+                        },
+                    },
+                ],
+            }),
+        );
+
+        return res.status(200).json({
+            message: "Channel deleted successfully.",
+        });
+    } catch (error) {
+        console.error("DELETE /api/channels/:channelId error:", error);
+        return res.status(500).json({
+            message: "Could not delete channel.",
+        });
+    }
+});
+
 
 // POST /api/channels/:channelId/summary
 router.post("/:channelId/summary", optionalAuth, async (req, res) => {
