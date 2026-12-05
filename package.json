@@ -7,7 +7,8 @@
 		"dev:frontend": "npm run dev --workspace=frontend",
 		"restart:backend": "npm run restart --workspace=backend",
 		"build": "npm run build --workspace=backend && npm run build --workspace=frontend",
-		"start:render": "npm run start --workspace=backend"
+		"start:render": "npm run start --workspace=backend",
+		"restart-server": "npm run build && npm run start:render"
 	  },
 	"author": "",
 	"type": "module",
