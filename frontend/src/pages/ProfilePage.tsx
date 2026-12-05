@@ -3,6 +3,7 @@ import { useState } from "react";
 import { updateProfile } from "../api/users";
 import type { UserProfileUpdate } from "../api/users";
 import Welcome from "../components/Welcome";
+import PageHeader from "../components/PageHeader";
 
 function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
@@ -98,7 +99,12 @@ function ProfilePage() {
 
 	return (
 		<section className="profile-page">
-			<div className="profile-card">
+        <PageHeader
+            title="Your profile"
+            description="Manage your personal information and how others see you."
+        />
+
+        <div className="profile-card">
 				<div className="profile-accent" />
 
 				<div className="profile-card-content">
