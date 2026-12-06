@@ -67,6 +67,21 @@ export async function createChannel(
     return response.json();
 }
 
+export async function deleteChannel(channelId: string): Promise<void> {
+    const response = await fetch(`/api/channels/${channelId}`, {
+        method: "DELETE",
+        credentials: "include",
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+
+        throw new ApiError(
+            errorData?.message || "Could not delete channel",
+            response.status,
+        );
+    }
+}
 
 export async function getChannelMessages(
 	channelId: string,
