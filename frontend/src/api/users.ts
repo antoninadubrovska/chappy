@@ -3,6 +3,7 @@
 export type User = {
 	userId: string;
 	username: string;
+	isDeleted?: boolean;
 };
 
 // full profile information we receive from the backend

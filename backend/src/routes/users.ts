@@ -157,6 +157,99 @@ router.patch("/me", requireAuth, async (req, res) => {
 	}
 });
 
+
+
+// DELETE /api/users/me
+router.delete("/me", requireAuth, async (_req, res) => {
+    const userId = res.locals.userId;
+
+    try {
+        const result = await db.send(
+            new GetCommand({
+                TableName: TABLE_NAME,
+                Key: {
+                    pk: `USER#${userId}`,
+                    sk: "PROFILE",
+                },
+            }),
+        );
+
+        const user = result.Item;
+
+        if (!user || user.isDeleted) {
+            return res.sendStatus(404);
+        }
+
+        const deletedAt = new Date().toISOString();
+        const deletedUsername = `deleted-${userId}`;
+
+        await db.send(
+            new TransactWriteCommand({
+                TransactItems: [
+                    {
+                        Update: {
+                            TableName: TABLE_NAME,
+                            Key: {
+                                pk: `USER#${userId}`,
+                                sk: "PROFILE",
+                            },
+                            UpdateExpression:
+                                "SET username = :username, displayName = :displayName, isDeleted = :isDeleted, deletedAt = :deletedAt REMOVE passwordHash, avatarUrl, bio",
+                            ExpressionAttributeValues: {
+                                ":username": deletedUsername,
+                                ":displayName": "Deleted user",
+                                ":isDeleted": true,
+                                ":deletedAt": deletedAt,
+                            },
+                            ConditionExpression:
+                                "attribute_exists(pk) AND attribute_exists(sk) AND attribute_not_exists(isDeleted)",
+                        },
+                    },
+                    {
+                        Delete: {
+                            TableName: TABLE_NAME,
+                            Key: {
+                                pk: "USERNAMES",
+                                sk: `USERNAME#${user.username}`,
+                            },
+                            ConditionExpression: "userId = :userId",
+                            ExpressionAttributeValues: {
+                                ":userId": userId,
+                            },
+                        },
+                    },
+                ],
+            }),
+        );
+
+        res.clearCookie(AUTH_COOKIE_NAME, cookieOptions);
+
+        return res.status(200).json({
+            message: "Account deleted successfully",
+        });
+    } catch (error) {
+        console.error("Account deletion error:", error);
+
+        return res.status(500).json({
+            message: "Could not delete account",
+        });
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 router.post("/login", async (req, res) => {
 	// validate before accessing the credentials
 	const result = loginCredentialsSchema.safeParse(req.body);
