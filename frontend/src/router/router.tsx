@@ -34,16 +34,12 @@ export const router = createBrowserRouter([
                 path: 'moreChannels',
                 element: <MoreChannelsPage />,
             },
-            // {
-            //     path: 'aiChat',
-            //     element: <AiChatPage />,
-			// },
 			{
                 path: 'channel/:channelId',
                 element: <ChannelPage />,
             },
             {
-                path: 'dm/:username',
+                path: 'dm/:userId',
                 element: <DirectMessagePage />,
             },
             {

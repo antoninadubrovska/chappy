@@ -5,16 +5,18 @@ import { useParams } from "react-router-dom";
 
 import type { DirectMessage } from "../../../packages/shared/src/schema.ts";
 import { getDirectMessages, sendDirectMessage } from "../api/directMessages.ts";
+import { getConversations, type User } from "../api/users.ts";
 import MessageForm from "../components/MessageForm.tsx";
 import { useAuthStore } from "../store/authStore.ts";
 import Welcome from "../components/Welcome.tsx";
 
 function DirectMessagePage() {
-    const { username } = useParams();
+    const { userId: recipientId } = useParams();
 
     const user = useAuthStore((state) => state.user);
 
     const [messages, setMessages] = useState<DirectMessage[]>([]);
+	const [recipient, setRecipient] = useState<User | null>(null);
     const [newMessage, setNewMessage] = useState("");
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
@@ -23,7 +25,7 @@ function DirectMessagePage() {
 
     useEffect(() => {
         async function loadMessages() {
-			if (!username || !user) {
+			if (!recipientId || !user) {
 				setLoading(false);
 				return;
 			}
@@ -32,8 +34,20 @@ function DirectMessagePage() {
                 setLoading(true);
                 setError("");
 
-                const conversation = await getDirectMessages(username);
+                const  [conversation, conversations]  = await Promise.all([getDirectMessages(recipientId), getConversations()]);
+
                 setMessages(conversation);
+
+				const conversationPartner = conversations.find(
+                    (item) => item.userId === recipientId
+                );
+
+                if (!conversationPartner) {
+                    throw new Error("Conversation partner not found");
+                }
+
+                setRecipient(conversationPartner);
+
             } catch (error) {
                 console.error("Could not load direct messages:", error);
                 setError("Could not load the conversation.");
@@ -43,7 +57,7 @@ function DirectMessagePage() {
         }
 
         loadMessages();
-    }, [username, user?.userId]);
+    }, [recipientId, user?.userId]);
 
     async function handleSendMessage(
         event: SyntheticEvent<HTMLFormElement>,
@@ -52,7 +66,8 @@ function DirectMessagePage() {
 
         const content = newMessage.trim();
 
-        if (!content || !username || !user || sending) {
+        if (!content || !recipientId || !user || !recipient ||
+            recipient.isDeleted || sending) {
             return;
         }
 
@@ -61,7 +76,7 @@ function DirectMessagePage() {
             setSendError("");
 
             const sentMessage = await sendDirectMessage(
-                username,
+                recipientId,
                 { content },
             );
 
@@ -91,16 +106,20 @@ function DirectMessagePage() {
 		return <p className="message-error">{error}</p>;
 	}
 
+	if (!recipient) {
+        return <p className="message-error">Conversation partner not found.</p>;
+    }
+
     return (
         <section className="direct-message-page">
-            <h1>Conversation with {username}</h1>
+            <h1>Conversation with {recipient.username}</h1>
 
             {messages.length === 0 ? (
-                <p>No messages yet. Start the conversation!</p>
+                <p>No messages yet.</p>
             ) : (
                 <div className="channel-messages">
                     {messages.map((message) => {
-                        const isOwnMessage = message.senderId === user?.userId;
+                        const isOwnMessage = message.senderId === user.userId;
 
                         return (
                             <article
@@ -108,7 +127,7 @@ function DirectMessagePage() {
                                 key={message.messageId}
                             >
                                 <strong className="message-username">
-                                    {isOwnMessage ? "You" : username}
+                                    {isOwnMessage ? "You" : recipient.username}
                                 </strong>
 
                                 <p className="message-content">

@@ -200,3 +200,24 @@ export const directMessageFromDbSchema = directMessageSchema.extend({
 });
 
 export type DirectMessageFromDb = z.infer<typeof directMessageFromDbSchema>;
+
+
+// An anonymized profile retained after account deletion
+export const deletedUserSchema = z.object({
+    userId: z.string(),
+    username: z.string().min(3),
+    displayName: z.literal("Deleted user"),
+    createdAt: z.string(),
+    isDeleted: z.literal(true),
+    deletedAt: z.string(),
+});
+
+export type DeletedUser = z.infer<typeof deletedUserSchema>;
+
+// A user profile can represent either an active or deleted account
+export const userProfileSchema = z.union([
+    userSchema,
+    deletedUserSchema,
+]);
+
+export type UserProfile = z.infer<typeof userProfileSchema>;

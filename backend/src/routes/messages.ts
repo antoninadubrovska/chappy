@@ -9,7 +9,6 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import {
-    getUserByUsername,
 	getUserById,
     getDirectMessages,
     saveDirectMessage,
@@ -89,9 +88,13 @@ router.get("/conversations", async (_req, res) => {
                     return null;
                 }
 
+				const isDeleted =
+				"isDeleted" in partner && partner.isDeleted;
+
                 return {
                     userId: partner.userId,
-                    username: partner.username,
+                    username: isDeleted ? "Deleted user" : partner.username,
+                    isDeleted,
                 };
             })
         );
@@ -105,19 +108,19 @@ router.get("/conversations", async (_req, res) => {
 
 
 
-// GET /api/messages/:username
+// GET /api/messages/:userId
 // Retrieve the conversation with another user
-router.get("/:username", async (req, res) => {
-    const username = req.params.username;
+router.get("/:userId", async (req, res) => {
+    const recipientId = req.params.userId;
     const userId = res.locals.userId;
 
-    if (typeof username !== "string") {
+    if (typeof recipientId !== "string") {
         return res.sendStatus(400);
     }
 
     try {
         // Find the recipient
-        const recipient = await getUserByUsername(username);
+        const recipient = await getUserById(recipientId);
 
         if (!recipient) {
             return res.sendStatus(404);
@@ -161,13 +164,13 @@ router.get("/:username", async (req, res) => {
 });
 
 
-// POST /api/messages/:username
+// POST /api/messages/:userId
 // Send a direct message to another user
-router.post("/:username", async (req, res) => {
-    const username = req.params.username;
+router.post("/:userId", async (req, res) => {
+    const recipientId = req.params.userId;
     const userId = res.locals.userId;
 
-    if (typeof username !== "string") {
+    if (typeof recipientId !== "string") {
         return res.sendStatus(400);
     }
 
@@ -183,23 +186,29 @@ router.post("/:username", async (req, res) => {
 
     try {
         // Find the recipient
-        const recipient = await getUserByUsername(username);
+        const recipient = await getUserById(recipientId);
 
         if (!recipient) {
             return res.sendStatus(404);
         }
 
         // Prevent users from sending messages to themselves
-        if (recipient.userId === userId) {
+        if (recipientId === userId) {
             return res.status(400).json({
                 message: "You cannot send a message to yourself",
+            });
+        }
+
+		if ("isDeleted" in recipient && recipient.isDeleted) {
+            return res.status(403).json({
+                message: "You cannot message a deleted account",
             });
         }
 
         // Generate conversation ID
         const conversationId = getConversationId(
             userId,
-            recipient.userId,
+            recipientId,
         );
 
         // Create the message
@@ -207,7 +216,7 @@ router.post("/:username", async (req, res) => {
             messageId: randomUUID(),
             conversationId,
             senderId: userId,
-            recipientId: recipient.userId,
+            recipientId,
             content: result.data.content,
             createdAt: new Date().toISOString(),
         };

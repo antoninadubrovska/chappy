@@ -7,10 +7,10 @@ import { ApiError } from "./channels.js";
 
 
 export async function getDirectMessages(
-    username: string,
+    userId: string,
 ): Promise<DirectMessage[]> {
     const response = await fetch(
-        `/api/messages/${encodeURIComponent(username)}`,
+        `/api/messages/${encodeURIComponent(userId)}`,
         {
 			credentials: "include", },
     );
@@ -27,11 +27,11 @@ export async function getDirectMessages(
 
 
 export async function sendDirectMessage(
-    username: string,
+    userId: string,
     message: DirectMessageCreation,
 ): Promise<DirectMessage> {
     const response = await fetch(
-        `/api/messages/${encodeURIComponent(username)}`,
+        `/api/messages/${encodeURIComponent(userId)}`,
         {
             method: "POST",
             headers: {
