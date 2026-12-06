@@ -1,13 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { getChannels, type Channel } from "../api/channels";
+// import { getChannels, type Channel } from "../api/channels";
 import { useAuthStore } from "../store/authStore";
 import DirectMessageList from "./DirectMessageList";
+import ChannelList from "./ChannelList";
 
 function Sidebar() {
 	const [isOpen, setIsOpen] = useState(false);
-	const [channels, setChannels] = useState<Channel[]>([]);
-	const [error, setError] = useState("");
 
 	const user = useAuthStore((state) => state.user);
 	const logout = useAuthStore((state) => state.logout);
@@ -23,14 +22,14 @@ function Sidebar() {
 		navigate("/");
 	}
 
-	useEffect(() => {
-		getChannels()
-			.then(setChannels)
-			.catch((error) => {
-				console.error(error);
-				setError("Could not load channels");
-			});
-	}, []);
+	// useEffect(() => {
+	// 	getChannels()
+	// 		.then(setChannels)
+	// 		.catch((error) => {
+	// 			console.error(error);
+	// 			setError("Could not load channels");
+	// 		});
+	// }, []);
 
 	return (
 		<>
@@ -63,7 +62,7 @@ function Sidebar() {
 					</NavLink>
 				</nav>
 
-				<section className="sidebar-section">
+				{/* <section className="sidebar-section">
 					<h3>Channels</h3>
 
 					{error && <p>{error}</p>}
@@ -77,6 +76,11 @@ function Sidebar() {
 							# {channel.name} {channel.isLocked && "🔑"}
 						</NavLink>
 					))}
+				</section> */}
+
+				<section className="sidebar-section">
+					<h3>Channels</h3>
+					<ChannelList onNavigate={closeSidebar} />
 				</section>
 
 				<section className="sidebar-section">
