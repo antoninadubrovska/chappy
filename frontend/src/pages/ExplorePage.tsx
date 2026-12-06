@@ -235,11 +235,32 @@ function MoreChannelsPage() {
 
 						{!usersLoading && !usersError && users.length > 0 && (
 							<ul className="explore-users-list">
-								{users.map((communityUser) => (
-									<li key={communityUser.userId}>
-										{communityUser.username}
-									</li>
-								))}
+								{users
+									.filter(
+										(communityUser) =>
+											communityUser.userId !==
+											user?.userId,
+									)
+									.map((communityUser) => (
+										<li key={communityUser.userId}>
+											<span>
+												{communityUser.username}
+											</span>
+
+											{user ? (
+												<Link
+													className="cosmic-button cosmic-button--secondary"
+													to={`/dm/${encodeURIComponent(communityUser.userId)}`}
+												>
+													Message
+												</Link>
+											) : (
+												<Link to="/login">
+													Log in to message
+												</Link>
+											)}
+										</li>
+									))}
 							</ul>
 						)}
 					</div>

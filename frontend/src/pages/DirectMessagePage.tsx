@@ -1,22 +1,27 @@
 
-
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { useParams } from "react-router-dom";
 
 import type { DirectMessage } from "../../../packages/shared/src/schema.ts";
-import { getDirectMessages, sendDirectMessage } from "../api/directMessages.ts";
-import { getConversations, type User } from "../api/users.ts";
+import {
+    getDirectMessages,
+    sendDirectMessage,
+} from "../api/directMessages.ts";
+import {
+    getConversations,
+    getUsers,
+    type User,
+} from "../api/users.ts";
 import MessageForm from "../components/MessageForm.tsx";
 import { useAuthStore } from "../store/authStore.ts";
 import Welcome from "../components/Welcome.tsx";
 
 function DirectMessagePage() {
     const { userId: recipientId } = useParams();
-
     const user = useAuthStore((state) => state.user);
 
     const [messages, setMessages] = useState<DirectMessage[]>([]);
-	const [recipient, setRecipient] = useState<User | null>(null);
+    const [recipient, setRecipient] = useState<User | null>(null);
     const [newMessage, setNewMessage] = useState("");
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
@@ -24,30 +29,37 @@ function DirectMessagePage() {
     const [sendError, setSendError] = useState("");
 
     useEffect(() => {
-        async function loadMessages() {
-			if (!recipientId || !user) {
-				setLoading(false);
-				return;
-			}
+        async function loadConversation() {
+            if (!recipientId || !user) {
+                setLoading(false);
+                return;
+            }
 
             try {
                 setLoading(true);
                 setError("");
+                setRecipient(null);
 
-                const  [conversation, conversations]  = await Promise.all([getDirectMessages(recipientId), getConversations()]);
+                const [conversation, allUsers, conversations] =
+                    await Promise.all([
+                        getDirectMessages(recipientId),
+                        getUsers(),
+                        getConversations(),
+                    ]);
 
                 setMessages(conversation);
 
-				const conversationPartner = conversations.find(
-                    (item) => item.userId === recipientId
-                );
+                // Active users are available through getUsers().
+                // Deleted users are available through existing conversations.
+                const conversationPartner =
+                    allUsers.find((item) => item.userId === recipientId) ??
+                    conversations.find((item) => item.userId === recipientId);
 
                 if (!conversationPartner) {
                     throw new Error("Conversation partner not found");
                 }
 
                 setRecipient(conversationPartner);
-
             } catch (error) {
                 console.error("Could not load direct messages:", error);
                 setError("Could not load the conversation.");
@@ -56,7 +68,7 @@ function DirectMessagePage() {
             }
         }
 
-        loadMessages();
+        loadConversation();
     }, [recipientId, user?.userId]);
 
     async function handleSendMessage(
@@ -66,8 +78,14 @@ function DirectMessagePage() {
 
         const content = newMessage.trim();
 
-        if (!content || !recipientId || !user || !recipient ||
-            recipient.isDeleted || sending) {
+        if (
+            !content ||
+            !recipientId ||
+            !user ||
+            !recipient ||
+            recipient.isDeleted ||
+            sending
+        ) {
             return;
         }
 
@@ -94,20 +112,24 @@ function DirectMessagePage() {
         }
     }
 
-	if (!user) {
-		return <Welcome />;
-	}
+    if (!user) {
+        return <Welcome />;
+    }
 
-	if (loading) {
-		return <p>Loading conversation...</p>;
-	}
+    if (loading) {
+        return <p>Loading conversation...</p>;
+    }
 
-	if (error) {
-		return <p className="message-error">{error}</p>;
-	}
+    if (error) {
+        return <p className="message-error">{error}</p>;
+    }
 
-	if (!recipient) {
-        return <p className="message-error">Conversation partner not found.</p>;
+    if (!recipient) {
+        return (
+            <p className="message-error">
+                Conversation partner not found.
+            </p>
+        );
     }
 
     return (
@@ -115,43 +137,48 @@ function DirectMessagePage() {
             <h1>Conversation with {recipient.username}</h1>
 
             {messages.length === 0 ? (
-                <p>No messages yet.</p>
+                <p>No messages yet. Start the conversation!</p>
             ) : (
                 <div className="channel-messages">
-                    {messages.map((message) => {
-                        const isOwnMessage = message.senderId === user.userId;
+                    {messages.map((message) => (
+                        <article
+                            className="message"
+                            key={message.messageId}
+                        >
+                            <strong className="message-username">
+                                {message.senderId === user.userId
+                                    ? "You"
+                                    : recipient.username}
+                            </strong>
 
-                        return (
-                            <article
-                                className="message"
-                                key={message.messageId}
-                            >
-                                <strong className="message-username">
-                                    {isOwnMessage ? "You" : recipient.username}
-                                </strong>
+                            <p className="message-content">
+                                {message.content}
+                            </p>
 
-                                <p className="message-content">
-                                    {message.content}
-                                </p>
-
-                                <small className="message-timestamp">
-                                    {new Date(
-                                        message.createdAt,
-                                    ).toLocaleString()}
-                                </small>
-                            </article>
-                        );
-                    })}
+                            <small className="message-timestamp">
+                                {new Date(
+                                    message.createdAt,
+                                ).toLocaleString()}
+                            </small>
+                        </article>
+                    ))}
                 </div>
             )}
 
-            <MessageForm
-                newMessage={newMessage}
-                setNewMessage={setNewMessage}
-                sending={sending}
-                sendError={sendError}
-                handleSendMessage={handleSendMessage}
-            />
+            {recipient.isDeleted ? (
+                <p className="message-error" role="status">
+                    This account has been deleted. You can still view
+                    your conversation, but you cannot send new messages.
+                </p>
+            ) : (
+                <MessageForm
+                    newMessage={newMessage}
+                    setNewMessage={setNewMessage}
+                    sending={sending}
+                    sendError={sendError}
+                    handleSendMessage={handleSendMessage}
+                />
+            )}
         </section>
     );
 }
