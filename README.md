@@ -153,20 +153,35 @@ During registration, the backend generates a UUID for the user and hashes the pa
 
 The profile and username lookup records are written using a DynamoDB transaction. A condition expression prevents an existing username from being registered again.
 
+#### Deleted accounts
+
+Account deletion uses a soft-deletion approach. The user profile is retained with its original user ID, but personal account information is removed.
+
+The backend:
+- Replaces the display name with `Deleted user`.
+- Replaces the username with an internal deleted-account identifier.
+- Removes the password hash, avatar URL, and biography.
+- Removes the original username lookup record, allowing the username to be registered again.
+- Records the deletion timestamp.
+
+The original user ID is preserved so that existing channel messages, direct messages, and channel ownership records remain associated with the same account.
+
+Deleted accounts cannot authenticate or send new direct messages. Existing conversation history is preserved.
+
 ### Channels
 
-Each channel has a metadata record containing its channel ID, name, lock status, creator ID, and creation date.
+Chappy supports two types of channels:
 
-| Record | Partition key (`pk`) | Sort key (`sk`) |
-|---|---|---|
-| Channel metadata | `CHANNEL#<channelId>` | `META` |
-| Channel index | `CHANNELS` | `CHANNEL#<channelId>` |
+- **Open channels:** Guests and authenticated users can read and send messages.
+- **Locked channels:** Only authenticated users can read and send messages.
 
-The channel metadata record stores the full channel information. The channel index allows the backend to retrieve the channel list through a query on the `CHANNELS` partition.
+All authenticated users can access locked channels. Access is not restricted to the channel creator.
 
-The `isLocked` property determines whether a channel is open or locked. The `createdBy` property identifies the user who created the channel.
+Authenticated users can create channels through the Explore page. The backend assigns ownership using the authenticated user's ID.
 
-Channel creation writes both records in one DynamoDB transaction.
+Only the creator of a channel can delete it. Channels created before ownership tracking was introduced, and therefore without a recorded creator ID, cannot be deleted through the application.
+
+If a channel creator deletes their account, the channel and its history remain available. The deleted account cannot manage or delete the channel.
 
 ### Channel messages
 
@@ -212,6 +227,14 @@ All direct-message routes require authentication. The backend calculates the con
 
 Messages are retrieved in chronological order using a DynamoDB query.
 
+Users can browse community members on the Explore page and select **Message** to open a conversation. A conversation does not need to exist beforehand; it is established when the first message is sent.
+
+Each conversation is identified by a conversation ID generated from the IDs of its two participants. The IDs are sorted before being combined, ensuring that the same pair of users always produces the same conversation ID.
+
+Direct messages use stable user IDs rather than usernames. This ensures that conversations remain associated with the original participants even if a username is later reused.
+
+When an account is deleted, its previous messages remain available to the other participant. The deleted user's identity is displayed as **Deleted user**, and new messages to that account are not permitted.
+
 ### DynamoDB access
 
 The backend uses the AWS SDK:
@@ -254,6 +277,8 @@ The backend middleware supports two authentication modes:
 This allows public functionality, such as open-channel messaging and AI summaries, to work for guests while protecting locked channels and direct messages.
 
 Passwords are never stored as plain text.
+
+Deleted accounts cannot restore an authenticated session. The authentication middleware checks the account status after verifying the token and rejects deleted accounts.
 
 ---
 
@@ -363,9 +388,18 @@ Production environment variables are configured in the hosting service rather th
 
 ## Testing
 
-The application can be tested using both guest access and authenticated accounts.
+The application can be tested using guest access and authenticated accounts.
 
-Suggested test scenarios:
+### Getting started
+
+1. Open the deployed application.
+2. Register a new account or log in with an existing account.
+3. Visit the Explore page.
+4. Select **Browse users** under Community members.
+5. Select **Message** next to another registered user.
+6. Send a message to start a new conversation. The conversation will appear in the DMs section of the sidebar.
+
+### Suggested test scenarios
 
 - Register a new user and log in.
 - Refresh the page and verify that the session persists.
@@ -373,10 +407,16 @@ Suggested test scenarios:
 - Read and send messages in an open channel as a guest.
 - Verify that guests cannot access locked channels.
 - Verify that authenticated users can access locked channels.
-- Send direct messages between two users and verify conversation privacy.
-- Generate AI summaries in open and locked channels according to the access rules.
+- Create a channel and verify that its creator can delete it.
+- Verify that another user cannot delete that channel.
+- Start a new direct message from the Explore page.
+- Verify that direct messages are private to the two participants.
+- Delete a test account and verify that its previous messages remain visible as `Deleted user`.
+- Verify that the deleted account cannot log in or receive new messages.
 - Update a user profile.
-- Verify that users cannot access another user's private conversations.
+- Generate AI summaries in open and locked channels according to the access rules.
+
+Use a separate test account for account-deletion testing because deletion is not reversible through the application.
 
 Demo credentials and deployment information are provided separately.
 
@@ -386,9 +426,8 @@ Demo credentials and deployment information are provided separately.
 
 Potential extensions include:
 
-- Creator-only channel deletion.
-- User account deletion.
 - Real-time messaging using Socket.IO.
 - Unread-message notifications.
 - Emoji reactions.
 - Image sharing in messages.
+- Update mobile design.
