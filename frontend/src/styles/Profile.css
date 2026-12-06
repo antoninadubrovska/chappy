@@ -419,3 +419,63 @@
 		font-size: 15px;
 	}
 }
+
+
+.profile-delete-section {
+	margin-top: 2rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.profile-delete-section h2 {
+	margin-bottom: 0.5rem;
+	font-size: 1.1rem;
+}
+
+.profile-delete-section p {
+	margin-bottom: 1rem;
+	line-height: 1.5;
+}
+
+.profile-delete-button,
+.profile-delete-confirm-button {
+	border: 1px solid #b42318;
+	border-radius: 8px;
+	padding: 0.7rem 1rem;
+	background: transparent;
+	color: #b42318;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.profile-delete-button:hover,
+.profile-delete-confirm-button:hover {
+	background: #b42318;
+	color: white;
+}
+
+.profile-delete-confirmation {
+	margin-top: 1rem;
+	padding: 1rem;
+	border: 1px solid rgba(180, 35, 24, 0.35);
+	border-radius: 8px;
+	background: rgba(180, 35, 24, 0.04);
+}
+
+.profile-delete-confirmation p {
+	margin-bottom: 0.5rem;
+}
+
+.profile-delete-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1rem;
+}
+
+.profile-delete-button:disabled,
+.profile-delete-confirm-button:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
