@@ -7,6 +7,11 @@ function HomePage() {
                 title="Home"
                 description="Welcome to your Chappy space."
             />
+
+<div className="cosmic-welcome__stars" aria-hidden="true">
+					✦　·　✧　·　✦
+				</div>
+				
         </section>
     );
 }

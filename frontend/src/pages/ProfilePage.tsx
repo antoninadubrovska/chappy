@@ -1,6 +1,8 @@
+
 import { useAuthStore } from "../store/authStore";
 import { useState } from "react";
-import { updateProfile } from "../api/users";
+import { useNavigate } from "react-router-dom";
+import { updateProfile, deleteAccount } from "../api/users";
 import type { UserProfileUpdate } from "../api/users";
 import Welcome from "../components/Welcome";
 import PageHeader from "../components/PageHeader";
@@ -8,8 +10,14 @@ import PageHeader from "../components/PageHeader";
 function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
 	const updateUser = useAuthStore((state) => state.updateUser);
+	const clearAuthState = useAuthStore((state) => state.clearAuthState);
+
+	const navigate = useNavigate();
 
 	const [isEditing, setIsEditing] = useState(false);
+	const [showDeleteConfirmation, setShowDeleteConfirmation] =
+		useState(false);
+	const [isDeleting, setIsDeleting] = useState(false);
 
 	const [formData, setFormData] = useState({
 		displayName: user?.displayName ?? "",
@@ -20,6 +28,7 @@ function ProfilePage() {
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState("");
 
+	// profile update
 	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
@@ -72,6 +81,7 @@ function ProfilePage() {
 		});
 
 		setError("");
+		setShowDeleteConfirmation(false);
 		setIsEditing(true);
 	}
 
@@ -83,7 +93,28 @@ function ProfilePage() {
 		});
 
 		setError("");
+		setShowDeleteConfirmation(false);
 		setIsEditing(false);
+	}
+
+	async function handleDeleteAccount() {
+		setIsDeleting(true);
+		setError("");
+
+		try {
+			await deleteAccount();
+
+			clearAuthState();
+			navigate("/", { replace: true });
+		} catch (error) {
+			setError(
+				error instanceof Error
+					? error.message
+					: "Something went wrong while deleting your account.",
+			);
+		} finally {
+			setIsDeleting(false);
+		}
 	}
 
 	if (!user) {
@@ -98,14 +129,13 @@ function ProfilePage() {
 		.toUpperCase();
 
 	return (
-		
-					<section className="explore-page cosmic-page cosmic-page--home profile-page">
-        <PageHeader
-            title="Your profile"
-            description="Manage your personal information and how others see you."
-        />
+		<section className="explore-page cosmic-page cosmic-page--home profile-page">
+			<PageHeader
+				title="Your profile"
+				description="Manage your personal information and how others see you."
+			/>
 
-        <div className="profile-card">
+			<div className="profile-card">
 				<div className="profile-accent" />
 
 				<div className="profile-card-content">
@@ -148,7 +178,9 @@ function ProfilePage() {
 							onSubmit={handleSubmit}
 						>
 							{error && (
-								<p className="profile-form-error">{error}</p>
+								<p className="profile-form-error" role="alert">
+									{error}
+								</p>
 							)}
 
 							<label>
@@ -194,7 +226,7 @@ function ProfilePage() {
 									className="profile-cancel-button"
 									type="button"
 									onClick={handleCancel}
-									disabled={isSaving}
+									disabled={isSaving || isDeleting}
 								>
 									Cancel
 								</button>
@@ -202,10 +234,77 @@ function ProfilePage() {
 								<button
 									className="profile-save-button"
 									type="submit"
-									disabled={isSaving}
+									disabled={isSaving || isDeleting}
 								>
 									{isSaving ? "Saving..." : "Save changes"}
 								</button>
+							</div>
+
+							<div className="profile-delete-section">
+								<h2>Delete account</h2>
+								<p>
+									Deleting your account is permanent. Your
+									existing messages will remain visible as
+									Deleted user, and your username will become
+									available for registration again.
+								</p>
+
+								{!showDeleteConfirmation ? (
+									<button
+										className="profile-delete-button"
+										type="button"
+										onClick={() => {
+											setError("");
+											setShowDeleteConfirmation(true);
+										}}
+										disabled={isSaving || isDeleting}
+									>
+										Delete account
+									</button>
+								) : (
+									<div
+										className="profile-delete-confirmation"
+										role="group"
+										aria-label="Confirm account deletion"
+									>
+										<p>
+											<strong>
+												Are you sure you want to delete
+												your account?
+											</strong>
+										</p>
+										<p>
+											This action cannot be undone.
+										</p>
+
+										<div className="profile-delete-actions">
+											<button
+												className="profile-cancel-button"
+												type="button"
+												onClick={() => {
+													setShowDeleteConfirmation(
+														false,
+													);
+													setError("");
+												}}
+												disabled={isDeleting}
+											>
+												Keep my account
+											</button>
+
+											<button
+												className="profile-delete-confirm-button"
+												type="button"
+												onClick={handleDeleteAccount}
+												disabled={isDeleting}
+											>
+												{isDeleting
+													? "Deleting..."
+													: "Yes, delete my account"}
+											</button>
+										</div>
+									</div>
+								)}
 							</div>
 						</form>
 					) : (

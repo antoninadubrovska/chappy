@@ -14,6 +14,7 @@ function RegisterPage() {
 
 	const navigate = useNavigate();
 
+	// registration
 	async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError("");

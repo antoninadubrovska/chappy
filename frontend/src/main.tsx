@@ -8,14 +8,16 @@ import './index.css'
 
 function App() {
     const initialize = useAuthStore((state) => state.initialize);
-    const isLoading = useAuthStore((state) => state.isLoading);
+    const isInitializing = useAuthStore(
+		(state) => state.isInitializing,
+	);
 
     useEffect(() => {
         void initialize();
     }, [initialize]);
 
     // Wait until the session check finishes before rendering the app.
-    if (isLoading) {
+    if (isInitializing) {
         return <div>Loading Chappy...</div>;
     }
 

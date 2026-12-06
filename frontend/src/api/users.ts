@@ -65,3 +65,16 @@ export async function getConversations(): Promise<User[]> {
 
     return response.json();
 }
+
+
+export async function deleteAccount(): Promise<void> {
+	const response = await fetch("/api/users/me", {
+		method: "DELETE",
+		credentials: "include",
+	});
+
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.message || "Could not delete account");
+	}
+}
