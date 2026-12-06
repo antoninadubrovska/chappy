@@ -23,6 +23,8 @@ import { randomUUID } from "node:crypto";
 import { requireAuth, optionalAuth } from "../middleware.ts";
 import { summarizeChannelMessages } from "../services/channelSummary.ts";
 
+
+
 const router = Router();
 
 // GET /api/channels
@@ -49,75 +51,164 @@ router.get("/", async (_req, res) => {
 	}
 });
 
+// CHANNEL MESSAGES
+
+// GET /api/channels/:channelId/messages
+// router.get("/:channelId/messages", optionalAuth, async (req, res) => {
+// 	const channelId = req.params.channelId;
+
+// 	if (typeof channelId !== "string") {
+// 		return res.sendStatus(400);
+// 	}
+
+// 	try {
+// 		// Retrieve channel metadata
+// 		const channel = await getChannelById(channelId);
+
+
+// 		if (!channel) {
+// 			return res.sendStatus(404);
+// 		}
+
+// 		// Validate channel metadata
+// 		const channelResult = channelFromDbSchema.safeParse(channel);
+
+// 		if (!channelResult.success) {
+// 			console.error(
+// 				"Invalid channel metadata:",
+// 				channelResult.error.issues,
+// 			);
+// 			return res.sendStatus(500);
+// 		}
+
+// 		const userId = res.locals.userId;
+
+// 		// Guests cannot access locked channels
+// 		if (channelResult.data.isLocked && !userId) {
+// 			return res.sendStatus(403);
+// 		}
+
+// 		// retrieve messages
+// 		const result = await db.send(
+// 			new QueryCommand({
+// 				TableName: TABLE_NAME,
+// 				KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+// 				ExpressionAttributeValues: {
+// 					":pk": `CHANNEL#${channelId}`,
+// 					":sk": "MESSAGE#",
+// 				},
+// 				// messages in ascending order
+// 				ScanIndexForward: true,
+// 			}),
+// 		);
+
+// 		const messages: Message[] = (result.Items ?? []).map((item) => {
+// 			const message = messageFromDbSchema.parse(item);
+
+// 			return {
+// 				messageId: message.messageId,
+// 				channelId: message.channelId,
+// 				userId: message.userId,
+// 				username: message.username,
+// 				content: message.content,
+// 				createdAt: message.createdAt,
+// 			};
+// 		});
+
+// 		return res.status(200).json(messages);
+// 	} catch (error) {
+// 		console.error("GET channel messages error:", error);
+// 		return res.sendStatus(500);
+// 	}
+// });
+
+
+
+
 // GET /api/channels/:channelId/messages
 router.get("/:channelId/messages", optionalAuth, async (req, res) => {
-	const channelId = req.params.channelId;
+    const channelId = req.params.channelId;
 
-	if (typeof channelId !== "string") {
-		return res.sendStatus(400);
-	}
+    if (typeof channelId !== "string") {
+        return res.sendStatus(400);
+    }
 
-	try {
-		// Retrieve channel metadata
-		const channel = await getChannelById(channelId);
+    try {
+        // Retrieve channel metadata
+        const channel = await getChannelById(channelId);
 
+        if (!channel) {
+            return res.sendStatus(404);
+        }
 
-		if (!channel) {
-			return res.sendStatus(404);
-		}
+        // Validate channel metadata
+        const channelResult = channelFromDbSchema.safeParse(channel);
 
-		// Validate channel metadata
-		const channelResult = channelFromDbSchema.safeParse(channel);
+        if (!channelResult.success) {
+            console.error(
+                "Invalid channel metadata:",
+                channelResult.error.issues,
+            );
+            return res.sendStatus(500);
+        }
 
-		if (!channelResult.success) {
-			console.error(
-				"Invalid channel metadata:",
-				channelResult.error.issues,
-			);
-			return res.sendStatus(500);
-		}
+        const userId = res.locals.userId;
 
-		const userId = res.locals.userId;
+        // Guests cannot access locked channels
+        if (channelResult.data.isLocked && !userId) {
+            return res.sendStatus(403);
+        }
 
-		// Guests cannot access locked channels
-		if (channelResult.data.isLocked && !userId) {
-			return res.sendStatus(403);
-		}
+        // Retrieve messages
+        const result = await db.send(
+            new QueryCommand({
+                TableName: TABLE_NAME,
+                KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+                ExpressionAttributeValues: {
+                    ":pk": `CHANNEL#${channelId}`,
+                    ":sk": "MESSAGE#",
+                },
+                // Messages in ascending order
+                ScanIndexForward: true,
+            }),
+        );
 
-		// retrieve messages
-		const result = await db.send(
-			new QueryCommand({
-				TableName: TABLE_NAME,
-				KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
-				ExpressionAttributeValues: {
-					":pk": `CHANNEL#${channelId}`,
-					":sk": "MESSAGE#",
-				},
-				// messages in ascending order
-				ScanIndexForward: true,
-			}),
-		);
+        // Resolve deleted authors without modifying stored messages
+        const messages: Message[] = await Promise.all(
+            (result.Items ?? []).map(async (item) => {
+                const message = messageFromDbSchema.parse(item);
 
-		const messages: Message[] = (result.Items ?? []).map((item) => {
-			const message = messageFromDbSchema.parse(item);
+                let username = message.username;
 
-			return {
-				messageId: message.messageId,
-				channelId: message.channelId,
-				userId: message.userId,
-				username: message.username,
-				content: message.content,
-				createdAt: message.createdAt,
-			};
-		});
+                if (message.userId) {
+                    const author = await getUserById(message.userId);
 
-		return res.status(200).json(messages);
-	} catch (error) {
-		console.error("GET channel messages error:", error);
-		return res.sendStatus(500);
-	}
+                    if (author && "isDeleted" in author && author.isDeleted) {
+                        username = "Deleted user";
+                    }
+                }
+
+                return {
+                    messageId: message.messageId,
+                    channelId: message.channelId,
+                    userId: message.userId,
+                    username,
+                    content: message.content,
+                    createdAt: message.createdAt,
+                };
+            }),
+        );
+
+        return res.status(200).json(messages);
+    } catch (error) {
+        console.error("GET channel messages error:", error);
+        return res.sendStatus(500);
+    }
 });
 
+
+
+// POST channels/:channelId/messages
 router.post("/:channelId/messages", optionalAuth, async (req, res) => {
 	const channelId = req.params.channelId;
 
@@ -228,6 +319,8 @@ router.post("/:channelId/messages", optionalAuth, async (req, res) => {
 		return res.sendStatus(500);
 	}
 });
+
+// CHANNELS
 
 // POST /api/channels
 router.post("/", requireAuth, async (req, res) => {
@@ -472,6 +565,9 @@ router.delete("/:channelId", requireAuth, async (req, res) => {
 		});
 	}
 });
+
+// AI SUMMARY
+
 
 // POST /api/channels/:channelId/summary
 router.post("/:channelId/summary", optionalAuth, async (req, res) => {
