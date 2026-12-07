@@ -14,24 +14,23 @@ function LoginPage() {
 	const navigate = useNavigate();
 	const location = useLocation();
 
-	// Temporary diagnostic: check whether LoginPage is remounted.
-	useEffect(() => {
-		console.log("LoginPage MOUNTED");
+	// // Temporary diagnostic: check whether LoginPage is remounted.
+	// useEffect(() => {
+	// 	console.log("LoginPage MOUNTED");
 
-		return () => {
-			console.log("LoginPage UNMOUNTED");
-		};
-	}, []);
+	// 	return () => {
+	// 		console.log("LoginPage UNMOUNTED");
+	// 	};
+	// }, []);
 
-	// Temporary diagnostic: observe error state changes.
-	useEffect(() => {
-		console.log("LoginPage error state:", JSON.stringify(error));
-	}, [error]);
+	// // Temporary diagnostic: observe error state changes.
+	// useEffect(() => {
+	// 	console.log("LoginPage error state:", JSON.stringify(error));
+	// }, [error]);
 
 	async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 
-		console.log("LOGIN SUBMIT HANDLER FIRED");
 
 		setError("");
 		setIsLoading(true);

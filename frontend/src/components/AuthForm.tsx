@@ -26,7 +26,7 @@ function AuthForm({
 	footer,
 }: AuthFormProps) {
 
-	console.log("AuthForm received error:", JSON.stringify(error));
+	
 
     return (
         <main className="cosmic-page cosmic-page--auth">
