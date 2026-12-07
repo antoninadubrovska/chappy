@@ -243,6 +243,7 @@
     /* Extend beyond the padding of .main-content */
     margin: -32px;
 
+
     min-height: 100vh;
     box-sizing: border-box;
     padding: 32px 24px;
@@ -257,6 +258,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+.home-welcome {
+    margin: 0 auto;
 }
 
 .cosmic-welcome__stars {

@@ -11,6 +11,7 @@ function ChannelMessages({ messages }: ChannelMessagesProps) {
 
     return (
         <div className="channel-messages">
+
             {messages.map((message) => (
                 <article className="message" key={message.messageId}>
 					<strong className="message-username">{message.username}</strong>
