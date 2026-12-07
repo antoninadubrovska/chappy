@@ -469,10 +469,13 @@ Channel access is checked before messages are retrieved and sent for summarisati
 ### Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/antoninadubrovska/chappy.git
 cd chappy
 npm install
+npm run restart-server
 ```
+copy .env.example to .env and add the supplied credentials
+
 
 The project uses npm workspaces, so dependencies for the frontend, backend, and shared package are installed from the repository root.
 
@@ -483,6 +486,7 @@ Create a `.env` file in the project root.
 Configure the following variables:
 
 ```env
+PORT=
 AWS_REGION=
 ACCESS_KEY=
 SECRET_ACCESS_KEY=
@@ -492,6 +496,7 @@ GEMINI_API_KEY=
 
 | Variable | Description |
 |---|---|
+| `PORT` | 3008 as the local development port |
 | `AWS_REGION` | AWS region where the DynamoDB table is located |
 | `ACCESS_KEY` | AWS access key ID |
 | `SECRET_ACCESS_KEY` | AWS secret access key |
@@ -561,6 +566,8 @@ This runs Oxlint on the frontend code.
 ## Deployment
 
 The application is deployed using Render.
+
+**Live application:** https://chappy-76gl.onrender.com/
 
 The Express backend serves the production frontend build as well as the REST API. The frontend is built with Vite, and the backend is compiled with TypeScript.
 
@@ -632,12 +639,6 @@ The application can be tested using guest access and authenticated accounts.
 - Check that the summary contains an overview, key points, decisions, and action items where supported by the conversation.
 
 Use a separate test account for account-deletion testing because deletion is not reversible through the application.
-
-The frontend account-deletion flow is still to be completed:
-
-```text
-// TODO: Implement frontend account deletion.
-```
 
 Demo credentials and deployment information are provided separately.
 
