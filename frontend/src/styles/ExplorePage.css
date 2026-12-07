@@ -121,6 +121,7 @@
     grid-template-columns: max-content max-content;
     justify-content: start;
 
+
     column-gap: 32px;
     row-gap: 12px;
 
@@ -129,6 +130,11 @@
     padding: 0;
 
     color: var(--cosmic-text);
+}
+
+/* Guest view: display usernames in one column */
+.explore-users-list--guest {
+    grid-template-columns: max-content;
 }
 
 .explore-users-list li {

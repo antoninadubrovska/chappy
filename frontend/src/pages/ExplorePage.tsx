@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+
+import { useState } from "react";
+import type { SubmitEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { getUsers, type User } from "../api/users";
 import { createChannel, ApiError } from "../api/channels";
@@ -8,6 +10,7 @@ import PageHeader from "../components/PageHeader";
 
 function MoreChannelsPage() {
 	const user = useAuthStore((state) => state.user);
+	const location = useLocation();
 
 	// Channel creation
 	const [showForm, setShowForm] = useState(false);
@@ -27,7 +30,7 @@ function MoreChannelsPage() {
 	const [usersLoaded, setUsersLoaded] = useState(false);
 	const [usersError, setUsersError] = useState("");
 
-	async function handleCreateChannel(event: FormEvent<HTMLFormElement>) {
+	async function handleCreateChannel(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 
 		setIsCreating(true);
@@ -111,10 +114,13 @@ function MoreChannelsPage() {
 							Create a channel
 						</button>
 					) : (
-						<p>
-							<Link to="/login">Log in</Link> to create your own
-							channel.
-						</p>
+						<Link
+							to="/login"
+							state={{ from: location.pathname }}
+							className="cosmic-button cosmic-button--secondary"
+						>
+							Log in to create a channel
+						</Link>
 					)}
 
 					{showForm && user && (
@@ -172,7 +178,7 @@ function MoreChannelsPage() {
 
 								<button
 									type="button"
-									className="cosmic-button cosmic-button--secondary"
+									className="cosmic-button"
 									onClick={() => {
 										setShowForm(false);
 										setCreateError("");
@@ -203,14 +209,26 @@ function MoreChannelsPage() {
 			<section className="explore-section cosmic-card">
 				<h2>Community members</h2>
 
-				<button
-					type="button"
-					className="cosmic-button cosmic-button--secondary"
-					onClick={handleToggleUsers}
-					aria-expanded={showUsers}
-				>
-					{showUsers ? "Hide users" : "Browse users"}
-				</button>
+				<div className="explore-form-actions">
+					<button
+						type="button"
+						className="cosmic-button"
+						onClick={handleToggleUsers}
+						aria-expanded={showUsers}
+					>
+						{showUsers ? "Hide users" : "Browse users"}
+					</button>
+
+					{!user && (
+						<Link
+							to="/login"
+							state={{ from: location.pathname }}
+							className="cosmic-button cosmic-button--secondary"
+						>
+							Log in to message
+						</Link>
+					)}
+				</div>
 
 				{showUsers && (
 					<div>
@@ -234,7 +252,10 @@ function MoreChannelsPage() {
 						)}
 
 						{!usersLoading && !usersError && users.length > 0 && (
-							<ul className="explore-users-list">
+							// <ul className="explore-users-list">
+							<ul
+    className={`explore-users-list ${!user ? "explore-users-list--guest" : ""}`}
+>
 								{users
 									.filter(
 										(communityUser) =>
@@ -247,16 +268,12 @@ function MoreChannelsPage() {
 												{communityUser.username}
 											</span>
 
-											{user ? (
+											{user && (
 												<Link
 													className="cosmic-button cosmic-button--secondary"
 													to={`/dm/${encodeURIComponent(communityUser.userId)}`}
 												>
 													Message
-												</Link>
-											) : (
-												<Link to="/login">
-													Log in to message
 												</Link>
 											)}
 										</li>
